@@ -441,6 +441,19 @@
       transition: transform .1s, opacity .2s;
     }
     .taboo-buzz .pb-key { font-size: 1.5rem; }
+    /* AI version: the clue giver's three word choices */
+    .ai-pick-row { display: flex; flex-direction: column; gap: 10px; width: 100%; }
+    .ai-pick-btn {
+      width: 100%; display: flex; align-items: center; justify-content: center; gap: 12px;
+      background: #1e1e44; border: 2px solid #6366f1; color: #eee;
+      border-radius: 16px; padding: 16px 14px; font-family: inherit; cursor: pointer;
+      transition: transform .1s, opacity .2s;
+    }
+    .ai-pick-btn .ap-emoji { font-size: 1.6rem; }
+    .ai-pick-btn .ap-word { font-size: 1.3rem; font-weight: 900; }
+    .ai-pick-btn:active:not(:disabled) { transform: scale(.97); }
+    .ai-pick-btn:disabled { opacity: .45; cursor: not-allowed; }
+    .ai-pick-btn.is-picked { opacity: 1; background: #6366f1; color: #050510; }
     .taboo-buzz:active:not(:disabled) { transform: scale(.97); }
     .taboo-buzz:disabled { opacity: .5; cursor: not-allowed; box-shadow: none; }
     .taboo-foul {
@@ -965,6 +978,9 @@
       idleScene: { zh: '還沒有場景。等大家都到齊了，任何人都可以抽第一個。', en: 'No scene yet. Once everyone is here, anyone can draw the first one.' },
       idlePersuade: { zh: '還沒有場景。等大家都到齊了，任何人都可以抽第一個 — 裁判會隨機發。', en: 'No scenario yet. Once everyone is here, anyone can draw the first one — the judge is dealt at random.' },
       openWordBtn: { zh: '看題目', en: 'Show my word' },
+      aiPickLoading: { zh: 'AI 正在幫你想 3 個字…', en: 'The AI is picking 3 words for you…' },
+      aiPickSub: { zh: '選一個你想描述的字 — 只有你看得到這 3 個字。', en: 'Choose the word you want to describe — only you can see these 3.' },
+      aiPickForbidden: { zh: 'AI 正在產生禁字，馬上開始…', en: 'The AI is writing the forbidden words — starting in a moment…' },
       openingWord: { zh: '開啟中…', en: 'Opening…' },
       openWordSub: { zh: '輪到你描述了！準備好再按下面的按鈕 — 按下去才會看到題目，倒數也才開始。', en: "You're describing this round. Tap when you're ready — the word appears and the clock starts at that moment." },
       waitingGiverOpen: { zh: '等 {name} 開啟題目…', en: 'Waiting for {name} to open the word…' },
@@ -1864,6 +1880,14 @@
       tabooSend({ choice: 'ready' });
     }
 
+    /* AI version (say-it-without-saying-it-ai.html): the clue giver picks 1 of 3 words */
+    function tabooPick(idx, btn) {
+      const row = btn && btn.closest('.ai-pick-row');
+      if (row) row.querySelectorAll('button').forEach(b => { b.disabled = true; });
+      if (btn) btn.classList.add('is-picked');
+      tabooSend({ choice: 'pick', idx });
+    }
+
     /* Taboo! is a claim, answered by the person it is about */
     function tabooCall(btn) {
       if (btn) btn.disabled = true;
@@ -2118,6 +2142,23 @@
 
       // dealt, but still sealed — the incoming clue giver opens it themselves
       if (data.state === 'ready') {
+        // AI version: three words to choose from instead of one sealed word
+        if (data.isGiver && data.aiPick) {
+          const ap = data.aiPick;
+          if (ap.phase === 'choose' && Array.isArray(ap.choices)) {
+            return shell(`
+              ${chip(pt('clueGiverChip'), '#6366f1')}
+              <span class="pick-sub">${pt('aiPickSub')}</span>
+              <div class="ai-pick-row">${ap.choices.map((c, k) => `
+                <button class="ai-pick-btn" onclick="tabooPick(${k}, this)">
+                  <span class="ap-emoji">${esc(c.emoji || '🙊')}</span><span class="ap-word">${esc(c.word)}</span>
+                </button>`).join('')}</div>`);
+          }
+          return shell(`
+            ${chip(pt('clueGiverChip'), '#6366f1')}
+            <span class="pick-sub">${pt(ap.phase === 'forbidden' ? 'aiPickForbidden' : 'aiPickLoading')}</span>
+            <p class="conq-wait">🤖</p>`);
+        }
         if (data.isGiver) {
           return shell(`
             ${chip(pt('clueGiverChip'), '#6366f1')}
