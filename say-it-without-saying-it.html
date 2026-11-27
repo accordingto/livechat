@@ -2065,6 +2065,23 @@
         copyBtn.onclick = () => copySubLink(i, copyBtn);
         btnRow.appendChild(copyBtn);
 
+        // opens this seat's card in a new tab on this machine — same link the 🔗/QR
+        // buttons hand out (subCardURL), for checking a card without a second device
+        const openBtn = document.createElement('button');
+        openBtn.type = 'button';
+        openBtn.className = 'copy-sub-btn';
+        openBtn.textContent = I18N.t('room', 'openBtn');
+        openBtn.title = I18N.t('room', 'qrOpenHint');
+        openBtn.disabled = !ROOM.enabled;
+        openBtn.onclick = () => {
+          const a = document.createElement('a');
+          a.href = subCardURL(i);   // assigned, not string-built, so a name can't escape the attribute
+          a.target = '_blank';
+          a.rel = 'noopener';
+          a.click();
+        };
+        btnRow.appendChild(openBtn);
+
         const qrBtn = document.createElement('button');
         qrBtn.type = 'button';
         qrBtn.className = 'btn-qr-toggle';
