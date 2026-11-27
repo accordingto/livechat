@@ -998,7 +998,7 @@
       tabooDenyBtn: { zh: '我沒說 — 繼續', en: "I didn't — keep going" },
       clueGiverChip: { zh: '🎤 你是描述者', en: "🎤 You're the clue giver" },
       buzzedIn: { zh: '🙋 {name} 搶答了', en: '🙋 {name} buzzed in' },
-      correctBtn: { zh: '✅ 答對了！雙方各 +1', en: '✅ Correct! +1 each' },
+      correctBtn: { zh: '✅ 答對了！雙方各 +{pts}', en: '✅ Correct! +{pts} each' },
       notItKeepGoing: { zh: '❌ 不對 — 繼續', en: '❌ Not it — keep going' },
       keepGoingHint: { zh: '繼續形容 — 有人搶答時按鈕就會出現。', en: 'Keep going — the buttons appear when someone buzzes in.' },
       noForbiddenThisRound: { zh: '這輪沒有禁字 — 隨便怎麼形容都可以！', en: 'No forbidden words this round — describe it any way you like!' },
@@ -2235,7 +2235,7 @@
             <div class="taboo-buzzed">${pt('buzzedIn', { name: esc(data.buzzerName || '') })}</div>
             <div class="pick-row">
               <button class="pick-btn verdict-right" onclick="tabooVerdict('right', ${data.buzzer}, this)">
-                <span class="pb-key">✅</span><span class="pb-label">${pt('correctBtn')}</span>
+                <span class="pb-key">✅</span><span class="pb-label">${pt('correctBtn', { pts: Number(data.wordPts) || 1 })}</span>
               </button>
               <button class="pick-btn verdict-wrong" onclick="tabooVerdict('wrong', ${data.buzzer}, this)">
                 <span class="pb-key">❌</span><span class="pb-label">${pt('notItKeepGoing')}</span>
