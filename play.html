@@ -456,6 +456,8 @@
     .ai-pick-btn.is-picked { opacity: 1; background: #6366f1; color: #050510; }
     /* what a correct guess on this word is worth, in the word's difficulty colour */
     .ap-pts { font-size: .9rem; font-weight: 700; margin-left: -4px; }
+    .word-worth { font-size: 1.05rem; font-weight: 700; color: #ddd; }
+    .word-worth .ap-pts { font-size: 1.05rem; margin-left: 2px; }
     .taboo-target .ap-pts { display: block; margin: 2px 0 0; }
     .ap-pts.is-easy { color: #4ade80; }
     .ap-pts.is-medium { color: #fbbf24; }
@@ -947,7 +949,7 @@
       goodCatch: { zh: '🚨 抓得好 — +{pts}！', en: '🚨 Good catch — +{pts}!' },
       boostMine: { zh: '🔥 落後加分中：你這輪的得分 ×2', en: '🔥 Catch-up bonus: your points count double this round' },
       boostBadgeTitle: { zh: '×2 落後加分中', en: '×2 catch-up bonus active' },
-      caughtYou: { zh: '🚨 說了禁字被抓到 — −1', en: '🚨 Caught using a forbidden word — −1' },
+      caughtYou: { zh: '🚨 說了禁字被抓到 — −{pts}', en: '🚨 Caught using a forbidden word — −{pts}' },
       caughtOther: { zh: '🚨 {who} 抓到禁字', en: '🚨 {who} caught a forbidden word' },
       timeUp: { zh: '⏰ 時間到 — 不計分', en: "⏰ Time's up — no points" },
       roundOverNoPoints: { zh: '⏭️ 這輪結束 — 不計分', en: '⏭️ Round over — no points' },
@@ -985,6 +987,7 @@
       idleScene: { zh: '還沒有場景。等大家都到齊了，任何人都可以抽第一個。', en: 'No scene yet. Once everyone is here, anyone can draw the first one.' },
       idlePersuade: { zh: '還沒有場景。等大家都到齊了，任何人都可以抽第一個 — 裁判會隨機發。', en: 'No scenario yet. Once everyone is here, anyone can draw the first one — the judge is dealt at random.' },
       openWordBtn: { zh: '看題目', en: 'Show my word' },
+      wordWorthLine: { zh: '這一題答對：{pts}', en: 'This word is worth {pts}' },
       aiPickLoading: { zh: 'AI 正在幫你想 3 個字…', en: 'The AI is picking 3 words for you…' },
       aiPickSub: { zh: '選一個字來描述', en: 'Pick a word to describe' },
       aiPickForbidden: { zh: 'AI 正在產生禁字，馬上開始…', en: 'The AI is writing the forbidden words — starting in a moment…' },
@@ -994,7 +997,7 @@
       calledTaboo: { zh: '🚨 {name} 喊了 Taboo！', en: '🚨 {name} called Taboo!' },
       waitingGiverRuling: { zh: '等 {name} 回答有沒有說…', en: 'Waiting for {name} to answer…' },
       tabooOnYou: { zh: '🚨 {name} 說你講了禁字 — 你說呢？', en: '🚨 {name} says you said a forbidden word — did you?' },
-      tabooAdmitBtn: { zh: '我說了（他 +2，我 −1）', en: 'I did (+2 them, −1 me)' },
+      tabooAdmitBtn: { zh: '我說了（他 +2，我 −{loss}）', en: 'I did (+2 them, −{loss} me)' },
       tabooDenyBtn: { zh: '我沒說 — 繼續', en: "I didn't — keep going" },
       clueGiverChip: { zh: '🎤 你是描述者', en: "🎤 You're the clue giver" },
       buzzedIn: { zh: '🙋 {name} 搶答了', en: '🙋 {name} buzzed in' },
@@ -2133,7 +2136,7 @@
              : data.isGiver ? pt('gotItGiver', { who: esc(r.who || 'Someone'), pts: r.giverPts || 1 })
              : pt('gotItOther', { who: esc(r.who || 'Someone') }))
           : r.type === 'foul'
-          ? (r.youWon ? pt('goodCatch', { pts: r.whoPts || 2 }) : data.isGiver ? pt('caughtYou') : pt('caughtOther', { who: esc(r.who || 'The referee') }))
+          ? (r.youWon ? pt('goodCatch', { pts: r.whoPts || 2 }) : data.isGiver ? pt('caughtYou', { pts: Math.abs(r.giverPts || -1) }) : pt('caughtOther', { who: esc(r.who || 'The referee') }))
           : r.type === 'time' ? pt('timeUp')
           : pt('roundOverNoPoints');
         return shell(`
@@ -2221,7 +2224,7 @@
             <div class="taboo-called mine">${pt('tabooOnYou', { name: esc(data.tabooBy) })}</div>
             <div class="pick-row">
               <button class="pick-btn verdict-wrong" onclick="tabooRule(true, this)">
-                <span class="pb-key">🚨</span><span class="pb-label">${pt('tabooAdmitBtn')}</span>
+                <span class="pb-key">🚨</span><span class="pb-label">${pt('tabooAdmitBtn', { loss: Number(data.wordLoss) || 1 })}</span>
               </button>
               <button class="pick-btn verdict-right" onclick="tabooRule(false, this)">
                 <span class="pb-key">👌</span><span class="pb-label">${pt('tabooDenyBtn')}</span>
@@ -2307,6 +2310,10 @@
         : data.iCalledTaboo
         ? `<div class="taboo-called mine">${pt('youCalledTaboo')}<span class="tc-sub">${pt('waitingGiverRuling', { name: esc(data.giverName || '') })}</span></div>`
         : `<button class="taboo-foul" onclick="tabooCall(this)"${data.tabooBy ? ' disabled' : ''}>${pt('tabooFoulBtn')}</button>`;
+      // AI version: everyone, not just the clue giver, sees what this word is worth
+      const worth = data.wordPts
+        ? `<div class="word-worth">${pt('wordWorthLine', { pts: `<span class="ap-pts is-${esc(data.wordLevel || 'easy')}">(+${Number(data.wordPts)})</span>` })}</div>`
+        : '';
       if (data.isRef) {
         // the referee is listening to the round, not playing it, so they need to know
         // a guess is on the table — same green block, same place under the clock, as
@@ -2321,6 +2328,7 @@
         return shell(`
           ${chip(pt('refereeChip'), '#f59e0b')}
           ${clock}
+          ${worth}
           ${heard}
           ${bannedBlock}
           ${data.iCalledTaboo ? '' : callBanner}
@@ -2330,6 +2338,7 @@
       return shell(`
         ${chip(pt('clueGiverIsChip', { name: esc(data.giverName || 'Someone') }), '#6366f1')}
         ${clock}
+        ${worth}
         ${bannedBlock}
         ${callBanner}
         ${buzzArea}`);

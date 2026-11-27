@@ -561,3 +561,50 @@ const GAME_GUIDES = {
     ],
   },
 };
+
+/* ══════════ 🤖 Say It Without Saying It AI ══════════
+   Same game as `taboo`, so it starts from a copy of that guide; only what the AI
+   version changes is rewritten: the clue giver picks 1 of 3 AI words, and points
+   follow the word's difficulty (correct +2/+3/+4 each; an upheld Taboo! is +2 for
+   the referee and −1/−1/−2 for the clue giver). */
+GAME_GUIDES.tabooAi = (() => {
+  const g = JSON.parse(JSON.stringify(GAME_GUIDES.taboo));
+  const how = g.sections.find(x => x.steps);
+  const phones = g.sections.find(x => x.phones);
+  const roles = g.sections.find(x => x.roles);
+  const tips = g.sections.find(x => x.tips);
+  g.sections[0].paragraphs = [
+    { zh: '每輪由 AI 想 3 個英文單字，描述者挑一個，AI 再依這個字產生禁字。字與禁字只給描述者與裁判，主持人畫面上永遠看不到答案。',
+      en: 'Each round the AI suggests 3 English words; the clue giver picks one and the AI writes its forbidden words. They go only to the clue giver and the referee — the answer never reaches the shared screen.' },
+  ];
+  how.steps = [
+    { zh: '在 ⚙️ 設定裡填 AI 存取碼，並勾要用的難度。沒填或 AI 失敗時，會自動改用內建題庫。',
+      en: 'Enter the AI access code in ⚙️ settings and tick the difficulties you want. Without it, or if the AI fails, the built-in deck is used.' },
+    { zh: `兩輪之間每個人的卡片上都有 ${B('is-accent', '🎬 發下一個題目')}，誰先按都可以。描述者的卡片會出現 3 個字讓他挑，挑完 AI 產生禁字，倒數就開始。`,
+      en: `Between rounds every card carries ${B('is-accent', '🎬 Deal the next word')}, and whoever taps first deals. The clue giver's card then shows 3 words to choose from; once picked, the AI writes the forbidden words and the clock starts.` },
+    how.steps[2],
+    { zh: `描述者判定 ${B('is-green', '✅ 答對')}：兩人各得這個字的分數（簡單 +2、中等 +3、困難 +4），幾秒後自動換人；${B('is-red', '❌ 沒中')} 換下一位，答錯的人要等其他人都試過才能再搶。`,
+      en: `The clue giver rules: ${B('is-green', '✅ Correct')} gives both of them the word's points (easy +2, medium +3, hard +4) and the next round deals itself; ${B('is-red', '❌ Not it')} passes on, and that guesser waits until everyone else has missed too.` },
+    { zh: `只有描述者說出禁字才算，裁判聽到就按 ${B('is-red', '🚨 Taboo!')} 舉發，由描述者自己承認或否認：成立則裁判 +2，描述者簡單／中等字 −1、困難字 −2。`,
+      en: `Only the clue giver can slip. The referee taps ${B('is-red', '🚨 Taboo!')} and the clue giver owns up or denies it: upheld is +2 for the referee, and −1 for the clue giver on an easy or medium word, −2 on a hard one.` },
+  ];
+  const before = phones.phones.find(ph => ph.card && ph.card.buttons && ph.card.buttons.some(b => /看題目/.test(b.label.zh)));
+  before.caption = { zh: '🔒 挑一個字', en: '🔒 Picking a word' };
+  before.card.sub = { zh: '選一個字來描述', en: 'Pick a word to describe' };
+  before.card.buttons = [
+    { label: { zh: '🌧️ Rain (+2)', en: '🌧️ Rain (+2)' }, cls: 'is-choice' },
+    { label: { zh: '🏥 Hospital (+3)', en: '🏥 Hospital (+3)' }, cls: 'is-choice' },
+    { label: { zh: '⏳ Patience (+4)', en: '⏳ Patience (+4)' }, cls: 'is-choice' },
+  ];
+  phones.note = { zh: '整局都在卡片上跑：誰先按都能開下一題，3 個字只出現在描述者的卡片上，挑完倒數才開始。猜題者的卡片上看不到目標字，也看不到禁字。',
+                  en: 'The whole round runs from the cards: anyone can deal, the 3 words appear only on the clue giver\'s card, and the clock starts once one is picked. Guessers never see the word or the forbidden list.' };
+  roles.roles[0].desc = { zh: '從 3 個字裡挑一個、用英文描述並判定搶答。猜對時跟猜中的人一樣拿這個字的分數；被抓到禁字會扣分（困難字扣得比較多）。',
+                          en: 'Picks 1 of 3 words, describes it and judges each buzz. Scores the same as the guesser on a correct one; loses points if caught (more on a hard word).' };
+  roles.roles[1].desc = { zh: '看得到禁字但不能搶答，只盯描述者有沒有說出禁字。舉發成立固定 +2，跟字的難度無關。',
+                          en: 'Sees the forbidden list, cannot buzz. Watches the clue giver only; an upheld call is always +2, whatever the word.' };
+  tips.tips[0] = { zh: '落後加分：分數比全場平均低 3 分以上的人，計分板上會掛「⚡」，那一輪得分加倍（扣分不加倍），追回來就自動取消。',
+                   en: 'Catch-up bonus: anyone 3+ points below the room average gets a "⚡" on the scoreboard and scores double that round (penalties are not doubled) until they catch up.' };
+  tips.tips.splice(1, 0, { zh: '挑困難字分數最高，但被抓到禁字也扣得比較多 — 高風險高報酬。',
+                           en: 'Hard words pay the most, but a Taboo! costs more on them too — high risk, high reward.' });
+  return g;
+})();

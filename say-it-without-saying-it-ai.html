@@ -685,7 +685,7 @@
     .ai-code-note { display: block; font-size: .8rem; color: var(--text-muted); margin-top: 6px; line-height: 1.4; }
   </style>
 </head>
-<body data-guide="taboo" data-guide-next="game">
+<body data-guide="tabooAi" data-guide-next="game">
 
   <div class="topbar">
     <a class="back" href="index.html?step=2" data-i18n="common.backToHub">← Back to Hub</a>
@@ -753,7 +753,7 @@
     <div class="call-row hidden" id="call-row">
       <div class="call-hdr" id="call-hdr"></div>
       <div class="call-btns">
-        <button class="call-btn yes" onclick="ruleTaboo(true)" data-i18n="taboo.callYesBtn">🚨 Yes — +2 to the referee, −1 to the clue giver</button>
+        <button class="call-btn yes" id="call-yes-btn" onclick="ruleTaboo(true)">🚨 Yes — +2 to the referee, −1 to the clue giver</button>
         <button class="call-btn no" onclick="ruleTaboo(false)" data-i18n="taboo.callNoBtn">👌 No — keep playing this round</button>
       </div>
     </div>
@@ -856,9 +856,9 @@
   <script src="room.js"></script>
   <script>
     I18N.registerDict('taboo', {
-      levelTagEasy: { zh: '🟢 簡單 · +1', en: '🟢 Easy · +1' },
-      levelTagMedium: { zh: '🟡 中等 · +2', en: '🟡 Medium · +2' },
-      levelTagHard: { zh: '🔴 困難 · +3', en: '🔴 Hard · +3' },
+      levelTagEasy: { zh: '🟢 簡單 · +2', en: '🟢 Easy · +2' },
+      levelTagMedium: { zh: '🟡 中等 · +3', en: '🟡 Medium · +3' },
+      levelTagHard: { zh: '🔴 困難 · +4', en: '🔴 Hard · +4' },
       wordWorth: { zh: '這個字：{tag}（答對時描述者與猜中的人各得這麼多分）', en: 'This word: {tag} (the clue giver and the guesser each get this on a correct guess)' },
       aiGroupLabel: { zh: '🤖 AI 出題（存取碼）', en: '🤖 AI words (access code)' },
       aiCodeHint: { zh: '輸入 AI_ACCESS_CODE。沒有填或 AI 失敗時，會改用內建題庫。', en: 'Enter AI_ACCESS_CODE. Without it, or if the AI fails, the built-in deck is used.' },
@@ -892,7 +892,7 @@
       mediumLabel: { zh: '🟡 中等', en: '🟡 Medium' },
       hardLabel: { zh: '🔴 困難', en: '🔴 Hard' },
       levelLockedHint: { zh: '至少要留一個難度', en: 'Keep at least one level ticked' },
-      callYesBtn: { zh: '🚨 成立 — 裁判 +2，描述者 −1', en: '🚨 Yes — +2 to the referee, −1 to the clue giver' },
+      callYesBtn: { zh: '🚨 成立 — 裁判 +2，描述者 −{loss}', en: '🚨 Yes — +2 to the referee, −{loss} to the clue giver' },
       callNoBtn: { zh: '👌 不成立 — 繼續這一輪', en: '👌 No — keep playing this round' },
       dealBtn: { zh: '🎬 發一個題目', en: '🎬 Deal a Word' },
       dealFirstPreviewBtn: { zh: '🎬 發第一個題目', en: '🎬 Deal the first word' },
@@ -940,7 +940,7 @@
       refIsRefereeing: { zh: '👀 {ref} 是這輪的裁判 — 由他持有禁字清單', en: '👀 {ref} is refereeing this round — they hold the forbidden words' },
       wordWas: { zh: '答案是 {emoji} {word}', en: 'The word was {emoji} {word}' },
       gotItResult: { zh: '✅ {who} 猜對了 — {who} +{whoPts}，{giver} +{giverPts}！', en: '✅ {who} got it — +{whoPts} for {who}, +{giverPts} for {giver}!' },
-      foulResult: { zh: '🚨 {who} 抓到禁字 — {who} +{whoPts}，{giver} −1！', en: '🚨 {who} caught a forbidden word — +{whoPts} for {who}, −1 for {giver}!' },
+      foulResult: { zh: '🚨 {who} 抓到禁字 — {who} +{whoPts}，{giver} −{loss}！', en: '🚨 {who} caught a forbidden word — +{whoPts} for {who}, −{loss} for {giver}!' },
       boostBadge: { zh: '×2 落後加分中', en: '×2 catch-up bonus active' },
       boostNote: { zh: '🔥 ×2 落後加分：分數比全場平均低 {n} 分以上的人，這輪得分加倍', en: '🔥 ×2 catch-up bonus: anyone {n}+ points below the room average scores double' },
       timeUpResult: { zh: '⏰ 時間到 — 這輪不計分。', en: "⏰ Time's up — no points this round." },
@@ -969,7 +969,7 @@
       gotItKind: { zh: '✅ 答對了', en: '✅ Got it' },
       roundEndedKind: { zh: '⏹️ 這輪結束', en: '⏹️ Round ended' },
       plusForYou: { zh: '（你 +{pts}！）', en: ' (+{pts} for you!)' },
-      minusOneForYou: { zh: '（你 −1）', en: ' (−1 for you)' },
+      minusOneForYou: { zh: '（你 −{loss}）', en: ' (−{loss} for you)' },
       hideDeckBtn: { zh: '🙈 收起題庫', en: '🙈 Hide the deck' },
       browseDeckBtn: { zh: "👁️ 瀏覽全部 {n} 個題目（暴雷 — 分享畫面時請勿開啟）", en: "👁️ Browse all {n} words (spoilers — don't open while sharing)" },
       scoreDisplayLabel: { zh: '📊 分數顯示', en: '📊 Score display' },
@@ -2421,11 +2421,15 @@
     function isBehind(i) { return !catchUpBlocked[i] && ROOM.count > 1 && roomAverage() - (scores[i] || 0) >= CATCH_UP_GAP; }
     const multiplierFor = i => (isBehind(i) ? 2 : 1);
 
-    /* AI version: a correct guess is worth the word's difficulty — easy +1, medium +2,
-       hard +3 — to both the clue giver and the guesser (the catch-up ×2 still applies).
-       The Taboo! payoff (+2 / −1) is unchanged. */
-    const LEVEL_PTS = { easy: 1, medium: 2, hard: 3 };
-    const wordPts = () => LEVEL_PTS[card && card.level] || 1;
+    /* AI version: a correct guess is worth the word's difficulty — easy +2, medium +3,
+       hard +4 — to both the clue giver and the guesser (the catch-up ×2 still applies).
+       An upheld Taboo! gives the referee a flat +2 (they didn't pick the word) and costs
+       the clue giver −1 on easy/medium, −2 on hard. */
+    const LEVEL_PTS = { easy: 2, medium: 3, hard: 4 };
+    // an upheld Taboo! costs the clue giver more on a hard word: picking it is the risk
+    const TABOO_LOSS = { easy: 1, medium: 1, hard: 2 };
+    const wordPts = () => LEVEL_PTS[card && card.level] || 2;
+    const wordLoss = () => TABOO_LOSS[card && card.level] || 1;
     function awardPoint(buzzerNum) {
       const b = buzzerNum - 1;
       // both multipliers are read before either point lands, so the giver's +1 can't
@@ -2444,9 +2448,10 @@
       if (res && res.type === 'foul' && res.who) {
         const whoPts = 2 * multiplierFor(res.who - 1);   // the catch-up bonus applies here too
         scores[res.who - 1] = (scores[res.who - 1] || 0) + whoPts;
-        scores[giverIdx] = (scores[giverIdx] || 0) - 1;
+        const loss = wordLoss();
+        scores[giverIdx] = (scores[giverIdx] || 0) - loss;
         res.whoPts = whoPts;
-        res.giverPts = -1;
+        res.giverPts = -loss;
         popIdx = [res.who - 1];
         lostIdx = [giverIdx];
         setTimeout(() => { popIdx = []; lostIdx = []; renderScores(); }, 600);
@@ -2630,6 +2635,7 @@
         // the difficulty isn't a secret: everyone sees what this word is worth
         wordLevel: !sealed ? card.level : null,
         wordPts: !sealed ? wordPts() : null,
+        wordLoss: !sealed ? wordLoss() : null,
         emoji: (isGiver && !sealed) || done ? card.emoji : null,
         buzzer: queue.length ? queue[0] : null,
         buzzerName: queue.length ? pname(queue[0] - 1) : null,
@@ -2756,7 +2762,7 @@
       if (p.state === 'done' && p.result) {
         const kind = p.result.type === 'foul' ? tt('tabooCaughtKind') : p.result.type === 'got' ? tt('gotItKind') : tt('roundEndedKind');
         const pts = p.result.type === 'foul' || p.result.type === 'got' ? tt('plusForYou', { pts: p.result.whoPts || (p.result.type === 'foul' ? 2 : 1) }) : '';
-        const penalty = p.result.type === 'foul' && p.isGiver ? tt('minusOneForYou') : '';
+        const penalty = p.result.type === 'foul' && p.isGiver ? tt('minusOneForYou', { loss: Math.abs(p.result.giverPts || -1) }) : '';
         info.push(`<div class="cp-result">${kind} — ${p.result.who}${p.result.youWon ? pts : ''}${penalty}</div>`);
       }
       if (dealPreview) actions.push(dealPreview);
@@ -2791,6 +2797,7 @@
       const ruling = state === 'playing' && tabooCalls.length > 0;
       if (confirmEnd && (state !== 'playing' || roundSig() !== confirmSig)) confirmEnd = false;
       document.getElementById('call-row').classList.toggle('hidden', !ruling);
+      document.getElementById('call-yes-btn').textContent = tt('callYesBtn', { loss: wordLoss() });
       document.getElementById('confirm-row').classList.toggle('hidden', !confirmEnd);
       document.getElementById('deal-row').classList.toggle('hidden', ruling || confirmEnd);
       if (ruling) {
@@ -2873,7 +2880,7 @@
         el.innerHTML = `${tt('gotItResult', { who: pname(result.who - 1), giver: pname(giverIdx), whoPts: result.whoPts || 1, giverPts: result.giverPts || 1 })}${answer}${upNext}`;
       } else if (result && result.type === 'foul') {
         el.classList.add('foul');
-        el.innerHTML = `${tt('foulResult', { who: pname(result.who - 1), giver: pname(giverIdx), whoPts: result.whoPts || 2 })}${answer}${upNext}`;
+        el.innerHTML = `${tt('foulResult', { who: pname(result.who - 1), giver: pname(giverIdx), whoPts: result.whoPts || 2, loss: Math.abs(result.giverPts || -1) })}${answer}${upNext}`;
       } else if (result && result.type === 'time') {
         el.classList.add('foul');
         el.innerHTML = `${tt('timeUpResult')}${answer}${upNext}`;
