@@ -2070,7 +2070,7 @@
         const openBtn = document.createElement('button');
         openBtn.type = 'button';
         openBtn.className = 'copy-sub-btn';
-        openBtn.textContent = I18N.t('room', 'openBtn');
+        openBtn.textContent = '↗️';   // an icon, like 🔗 beside it — the word "Open" sat crooked in this small button
         openBtn.title = I18N.t('room', 'qrOpenHint');
         openBtn.disabled = !ROOM.enabled;
         openBtn.onclick = () => {

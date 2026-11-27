@@ -454,17 +454,13 @@
     .ai-pick-btn:active:not(:disabled) { transform: scale(.97); }
     .ai-pick-btn:disabled { opacity: .45; cursor: not-allowed; }
     .ai-pick-btn.is-picked { opacity: 1; background: #6366f1; color: #050510; }
-    .ai-pick-btn { flex-wrap: wrap; }
-    /* difficulty tag: the word's level and what a correct guess is worth */
-    .ap-level {
-      display: inline-block; flex-basis: 100%; text-align: center;
-      font-size: .9rem; font-weight: 800; margin-top: 4px;
-    }
-    .taboo-target .ap-level { flex-basis: auto; display: block; }
-    .ap-level.is-easy { color: #4ade80; }
-    .ap-level.is-medium { color: #fbbf24; }
-    .ap-level.is-hard { color: #f87171; }
-    .ai-pick-btn.is-picked .ap-level { color: #050510; }
+    /* what a correct guess on this word is worth, in the word's difficulty colour */
+    .ap-pts { font-size: .9rem; font-weight: 700; margin-left: -4px; }
+    .taboo-target .ap-pts { display: block; margin: 2px 0 0; }
+    .ap-pts.is-easy { color: #4ade80; }
+    .ap-pts.is-medium { color: #fbbf24; }
+    .ap-pts.is-hard { color: #f87171; }
+    .ai-pick-btn.is-picked .ap-pts { color: #050510; }
     .taboo-buzz:active:not(:disabled) { transform: scale(.97); }
     .taboo-buzz:disabled { opacity: .5; cursor: not-allowed; box-shadow: none; }
     .taboo-foul {
@@ -989,9 +985,6 @@
       idleScene: { zh: '還沒有場景。等大家都到齊了，任何人都可以抽第一個。', en: 'No scene yet. Once everyone is here, anyone can draw the first one.' },
       idlePersuade: { zh: '還沒有場景。等大家都到齊了，任何人都可以抽第一個 — 裁判會隨機發。', en: 'No scenario yet. Once everyone is here, anyone can draw the first one — the judge is dealt at random.' },
       openWordBtn: { zh: '看題目', en: 'Show my word' },
-      levelTag_easy: { zh: '🟢 簡單 · +1', en: '🟢 Easy · +1' },
-      levelTag_medium: { zh: '🟡 中等 · +2', en: '🟡 Medium · +2' },
-      levelTag_hard: { zh: '🔴 困難 · +3', en: '🔴 Hard · +3' },
       aiPickLoading: { zh: 'AI 正在幫你想 3 個字…', en: 'The AI is picking 3 words for you…' },
       aiPickSub: { zh: '選一個字來描述', en: 'Pick a word to describe' },
       aiPickForbidden: { zh: 'AI 正在產生禁字，馬上開始…', en: 'The AI is writing the forbidden words — starting in a moment…' },
@@ -2149,7 +2142,7 @@
           <div class="taboo-target">
             <span class="tt-emoji">${data.emoji || '🙊'}</span>
             <span class="tt-word">${esc(data.target || '')}</span>
-            ${data.wordLevel ? `<span class="ap-level is-${esc(data.wordLevel)}">${pt('levelTag_' + data.wordLevel)}</span>` : ''}
+            ${data.wordLevel ? `<span class="ap-pts is-${esc(data.wordLevel)}">(+${Number(data.wordPts) || 1})</span>` : ''}
           </div>
           ${nextUpHTML(data.next)}
           ${dealBlock(false)}`);
@@ -2166,8 +2159,7 @@
               <span class="pick-sub">${pt('aiPickSub')}</span>
               <div class="ai-pick-row">${ap.choices.map((c, k) => `
                 <button class="ai-pick-btn" onclick="tabooPick(${k}, this)">
-                  <span class="ap-emoji">${esc(c.emoji || '🙊')}</span><span class="ap-word">${esc(c.word)}</span>
-                  ${c.level ? `<span class="ap-level is-${esc(c.level)}">${pt('levelTag_' + c.level)}</span>` : ''}
+                  <span class="ap-emoji">${esc(c.emoji || '🙊')}</span><span class="ap-word">${esc(c.word)}</span>${c.level ? `<span class="ap-pts is-${esc(c.level)}">(+${Number(c.pts) || 1})</span>` : ''}
                 </button>`).join('')}</div>`);
           }
           return shell(`
@@ -2262,7 +2254,7 @@
           <div class="taboo-target">
             <span class="tt-emoji">${data.emoji || '🙊'}</span>
             <span class="tt-word">${esc(data.target || '')}</span>
-            ${data.wordLevel ? `<span class="ap-level is-${esc(data.wordLevel)}">${pt('levelTag_' + data.wordLevel)}</span>` : ''}
+            ${data.wordLevel ? `<span class="ap-pts is-${esc(data.wordLevel)}">(+${Number(data.wordPts) || 1})</span>` : ''}
           </div>
           ${bannedBlock}
           ${data.forbiddenOn === false ? `<span class="pick-sub">${pt('noForbiddenThisRound')}</span>` : ''}
