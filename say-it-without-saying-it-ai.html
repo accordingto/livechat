@@ -2226,13 +2226,24 @@
       aiUsed = aiUsed.slice(-200);
       try { localStorage.setItem(AI_USED_KEY, JSON.stringify(aiUsed)); } catch (_) {}
     }
-    // three distinct built-in cards at the chosen difficulty, never repeated until it runs dry
-    function deckChoices(n) {
-      const deck = levelDeck();
+    /* Which difficulty each of the 3 words gets — same rule as api/taboo-ai.js's
+       wordPlan(): one level ticked → 3 of it; two → 1 of the easier, 2 of the harder;
+       all three → 1 each. Used for the built-in-deck fallback so it matches the AI. */
+    function wordPlan() {
+      const on = ['easy', 'medium', 'hard'].filter(isLevelOn);
+      if (on.length <= 1) return [on[0] || 'easy', on[0] || 'easy', on[0] || 'easy'];
+      if (on.length === 2) return [on[0], on[1], on[1]];
+      return ['easy', 'medium', 'hard'];
+    }
+    // three distinct built-in cards following wordPlan(), never repeated until a level runs dry
+    function deckChoices() {
       const out = [];
-      for (let k = 0; k < n; k++) {
+      for (const lvl of wordPlan()) {
+        let deck = DECK.map((c, i) => i).filter(i => DECK[i].level === lvl);
+        // a sheet-loaded deck may have no cards at this level: use any card instead
+        if (!deck.length) deck = DECK.map((c, i) => i);
         let avail = deck.filter(i => !used.includes(i));
-        if (!avail.length) { used = []; avail = deck.slice(); }
+        if (!avail.length) { used = used.filter(i => DECK[i].level !== lvl); avail = deck.slice(); }
         const pick = avail[Math.floor(Math.random() * avail.length)];
         used.push(pick);
         const c = DECK[pick];
@@ -2251,7 +2262,7 @@
         } catch (e) { aiNote = tt('aiFallback', { err: e.message }); }
       }
       if (rid !== roundId || state !== 'ready' || !aiPick) return;
-      aiPick = { phase: 'choose', choices: choices || deckChoices(3) };
+      aiPick = { phase: 'choose', choices: choices || deckChoices() };
       pushState();
       renderAll();
     }

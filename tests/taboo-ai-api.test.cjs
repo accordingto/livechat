@@ -64,3 +64,27 @@ test('wrong access code never reaches Groq', async () => {
   assert.equal(r.statusCode, 401);
   assert.equal(called, false);
 });
+
+test('wordPlan: 1 level -> 3 of it; 2 levels -> 1 easier + 2 harder; 3 levels -> 1 each', () => {
+  const { wordPlan } = handler;
+  assert.deepEqual(wordPlan(['medium']), ['medium', 'medium', 'medium']);
+  assert.deepEqual(wordPlan(['medium', 'easy']), ['easy', 'medium', 'medium']);
+  assert.deepEqual(wordPlan(['easy', 'hard']), ['easy', 'hard', 'hard']);
+  assert.deepEqual(wordPlan(['hard', 'medium']), ['medium', 'hard', 'hard']);
+  assert.deepEqual(wordPlan(['easy', 'medium', 'hard']), ['easy', 'medium', 'hard']);
+});
+
+test('words: asks for the slot plan and returns words in slot order, labelled by level', async () => {
+  const r = await run({ action: 'words', levels: ['easy', 'medium'] }, groq({ words: [
+    { level: 'medium', word: 'Library', emoji: '📚' },
+    { level: 'easy', word: 'Apple', emoji: '🍎' },
+    { level: 'medium', word: 'Dentist', emoji: '🦷' },
+  ] }));
+  assert.equal(r.statusCode, 200);
+  assert.deepEqual(r.body.words.map(w => [w.level, w.word]), [['easy', 'Apple'], ['medium', 'Library'], ['medium', 'Dentist']]);
+  const sent = JSON.parse(groq.last.messages[1].content);
+  assert.equal(sent.slots.length, 3);
+  assert.match(sent.slots[0], /^easy/);
+  assert.match(sent.slots[1], /^medium/);
+  assert.match(sent.slots[2], /^medium/);
+});
