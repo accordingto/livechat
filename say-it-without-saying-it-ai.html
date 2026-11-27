@@ -856,6 +856,10 @@
   <script src="room.js"></script>
   <script>
     I18N.registerDict('taboo', {
+      levelTagEasy: { zh: '🟢 簡單 · +1', en: '🟢 Easy · +1' },
+      levelTagMedium: { zh: '🟡 中等 · +2', en: '🟡 Medium · +2' },
+      levelTagHard: { zh: '🔴 困難 · +3', en: '🔴 Hard · +3' },
+      wordWorth: { zh: '這個字：{tag}（答對時描述者與猜中的人各得這麼多分）', en: 'This word: {tag} (the clue giver and the guesser each get this on a correct guess)' },
       aiGroupLabel: { zh: '🤖 AI 出題（存取碼）', en: '🤖 AI words (access code)' },
       aiCodeHint: { zh: '輸入 AI_ACCESS_CODE。沒有填或 AI 失敗時，會改用內建題庫。', en: 'Enter AI_ACCESS_CODE. Without it, or if the AI fails, the built-in deck is used.' },
       aiLoading: { zh: '🤖 AI 正在幫 {giver} 想 3 個字…', en: '🤖 The AI is picking 3 words for {giver}…' },
@@ -2228,12 +2232,12 @@
       try { localStorage.setItem(AI_USED_KEY, JSON.stringify(aiUsed)); } catch (_) {}
     }
     /* Which difficulty each of the 3 words gets — same rule as api/taboo-ai.js's
-       wordPlan(): one level ticked → 3 of it; two → 1 of the easier, 2 of the harder;
-       all three → 1 each. Used for the built-in-deck fallback so it matches the AI. */
+       wordPlan(): one level ticked → 3 of it; easy+medium → 1 easy 2 medium; easy+hard →
+       1 easy 2 hard; medium+hard → 2 medium 1 hard; all three → 1 each. Used for the built-in-deck fallback so it matches the AI. */
     function wordPlan() {
       const on = ['easy', 'medium', 'hard'].filter(isLevelOn);
       if (on.length <= 1) return [on[0] || 'easy', on[0] || 'easy', on[0] || 'easy'];
-      if (on.length === 2) return [on[0], on[1], on[1]];
+      if (on.length === 2) return on[0] === 'medium' ? ['medium', 'medium', 'hard'] : [on[0], on[1], on[1]];
       return ['easy', 'medium', 'hard'];
     }
     // three distinct built-in cards following wordPlan(), never repeated until a level runs dry
@@ -2248,7 +2252,7 @@
         const pick = avail[Math.floor(Math.random() * avail.length)];
         used.push(pick);
         const c = DECK[pick];
-        out.push({ word: c.word, emoji: c.emoji, forbidden: c.forbidden });
+        out.push({ word: c.word, emoji: c.emoji, forbidden: c.forbidden, level: lvl });
       }
       saveOptions();
       return out;
@@ -2258,8 +2262,9 @@
       if (!aiCode()) aiNote = tt('aiNoCode');
       else {
         try {
+          const plan = wordPlan();
           const d = await aiCall({ action: 'words', levels, avoid: aiUsed.slice(-60) });
-          choices = d.words.map(w => ({ word: w.word, emoji: w.emoji, forbidden: null }));
+          choices = d.words.map((w, k) => ({ word: w.word, emoji: w.emoji, forbidden: null, level: w.level || plan[k] }));
         } catch (e) { aiNote = tt('aiFallback', { err: e.message }); }
       }
       if (rid !== roundId || state !== 'ready' || !aiPick) return;
@@ -2285,7 +2290,7 @@
         }
       }
       if (rid !== roundId || state !== 'ready') return;
-      card = { word: c.word, emoji: c.emoji, forbidden };
+      card = { word: c.word, emoji: c.emoji, forbidden, level: c.level || 'easy' };
       roundForbidden = forbidden.slice(0, bannedCount);
       aiPick = null;
       startRound();
@@ -2399,12 +2404,17 @@
     function isBehind(i) { return !catchUpBlocked[i] && ROOM.count > 1 && roomAverage() - (scores[i] || 0) >= CATCH_UP_GAP; }
     const multiplierFor = i => (isBehind(i) ? 2 : 1);
 
+    /* AI version: a correct guess is worth the word's difficulty — easy +1, medium +2,
+       hard +3 — to both the clue giver and the guesser (the catch-up ×2 still applies).
+       The Taboo! payoff (+2 / −1) is unchanged. */
+    const LEVEL_PTS = { easy: 1, medium: 2, hard: 3 };
+    const wordPts = () => LEVEL_PTS[card && card.level] || 1;
     function awardPoint(buzzerNum) {
       const b = buzzerNum - 1;
       // both multipliers are read before either point lands, so the giver's +1 can't
       // move the average under the guesser's feet (or the other way round)
-      const giverPts = 1 * multiplierFor(giverIdx);
-      const whoPts = 1 * multiplierFor(b);
+      const giverPts = wordPts() * multiplierFor(giverIdx);
+      const whoPts = wordPts() * multiplierFor(b);
       scores[giverIdx] = (scores[giverIdx] || 0) + giverPts;
       scores[b] = (scores[b] || 0) + whoPts;
       popIdx = [giverIdx, b];
@@ -2585,7 +2595,7 @@
         next: nextPayload(i),
         // AI version: only the clue giver's card learns the three choices
         aiPick: state === 'ready' && aiPick && isGiver
-          ? { phase: aiPick.phase, choices: aiPick.phase === 'choose' ? aiPick.choices.map(c => ({ word: c.word, emoji: c.emoji })) : null }
+          ? { phase: aiPick.phase, choices: aiPick.phase === 'choose' ? aiPick.choices.map(c => ({ word: c.word, emoji: c.emoji, level: c.level, pts: LEVEL_PTS[c.level] || 1 })) : null }
           : null,
       };
       if (state === 'idle' || !card) return base;
@@ -2600,6 +2610,9 @@
         forbidden: forbiddenOn && !sealed && (isGiver || isRef || done) ? roundForbidden : null,
         // the word only ever reaches the clue giver, until the round is over
         target: (isGiver && !sealed) || done ? card.word : null,
+        // the difficulty isn't a secret: everyone sees what this word is worth
+        wordLevel: !sealed ? card.level : null,
+        wordPts: !sealed ? wordPts() : null,
         emoji: (isGiver && !sealed) || done ? card.emoji : null,
         buzzer: queue.length ? queue[0] : null,
         buzzerName: queue.length ? pname(queue[0] - 1) : null,
@@ -2826,7 +2839,9 @@
           el.classList.add('live');
           const ref = refIdx >= 0
             ? `<span class="sl-sub">${tt('refIsRefereeing', { ref: pname(refIdx) })}</span>` : '';
-          el.innerHTML = `${tt('giverIsLive', { giver: pname(giverIdx) })}${ref}${aiNote ? `<span class="sl-sub">${aiNote}</span>` : ''}`;
+          const tag = card && card.level ? tt('levelTag' + card.level[0].toUpperCase() + card.level.slice(1)) : '';
+          const worth = tag ? `<span class="sl-sub">${tt('wordWorth', { tag })}</span>` : '';
+          el.innerHTML = `${tt('giverIsLive', { giver: pname(giverIdx) })}${ref}${worth}${aiNote ? `<span class="sl-sub">${aiNote}</span>` : ''}`;
         }
         return;
       }

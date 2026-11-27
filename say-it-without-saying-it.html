@@ -1034,6 +1034,7 @@
        during ROOM.init() — long before that block further down has run. */
     let nextRoles = null;   // { giver, ref } — decided before the countdown, dealt after
     let nextRoundAt = 0;
+    let nextRoundDeadline = 0;   // wall-clock time the next round deals (see armNextRound)
     let nextRoundIv = null;
     let nextSeq = 0;
     const NEXT_ROUND_WAIT = 5;
@@ -1773,7 +1774,7 @@
     /* A hidden tab's interval is throttled, so the round can be seconds or minutes
        past its end by the time the host looks back at this page. Settle up on the spot
        instead of waiting for the next throttled tick. */
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) tickTimer(); });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) { tickTimer(); tickNextRound(); } });
 
     function stopTicking() {
       if (timer.iv) { clearInterval(timer.iv); timer.iv = null; }
@@ -2213,12 +2214,20 @@
       const giver = drawGiver();
       nextRoles = { giver, ref: forbiddenOn ? drawReferee(giver) : -1 };
       nextRoundAt = NEXT_ROUND_WAIT;
+      /* Read the wall clock, don't count ticks: a browser throttles (or freezes) the
+         timers of a tab nobody is looking at, so a host page left behind the players'
+         windows never counted down to 0 — every card hit 0 and the game sat there.
+         Now the first tick that does run sees the deadline has passed and deals, and
+         switching back to this tab deals at once (visibilitychange below). */
+      nextRoundDeadline = Date.now() + NEXT_ROUND_WAIT * 1000;
       nextSeq++;   // the cards run their own one-second tick from this, as the clock does
-      nextRoundIv = setInterval(() => {
-        nextRoundAt--;
-        if (nextRoundAt <= 0) { cancelNextRound(); dealRound(); }
-        else renderStatus();   // the host's own line; no write per second
-      }, 1000);
+      nextRoundIv = setInterval(tickNextRound, 250);
+    }
+    function tickNextRound() {
+      if (!nextRoundIv) return;
+      const left = Math.ceil((nextRoundDeadline - Date.now()) / 1000);
+      if (left <= 0) { cancelNextRound(); dealRound(); return; }
+      if (left !== nextRoundAt) { nextRoundAt = left; renderStatus(); }   // the host's own line; no write per second
     }
 
     /* stops the countdown but keeps `nextRoles`: whoever was announced still deals,
@@ -2226,6 +2235,7 @@
     function cancelNextRound() {
       if (nextRoundIv) { clearInterval(nextRoundIv); nextRoundIv = null; }
       nextRoundAt = 0;
+      nextRoundDeadline = 0;
     }
 
     /* "End this turn" throws the round away, and it lives under the host's thumb at

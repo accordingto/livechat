@@ -65,12 +65,12 @@ test('wrong access code never reaches Groq', async () => {
   assert.equal(called, false);
 });
 
-test('wordPlan: 1 level -> 3 of it; 2 levels -> 1 easier + 2 harder; 3 levels -> 1 each', () => {
+test('wordPlan: 1 level -> 3 of it; easy+medium 1/2, easy+hard 1/2, medium+hard 2/1; 3 levels -> 1 each', () => {
   const { wordPlan } = handler;
   assert.deepEqual(wordPlan(['medium']), ['medium', 'medium', 'medium']);
   assert.deepEqual(wordPlan(['medium', 'easy']), ['easy', 'medium', 'medium']);
   assert.deepEqual(wordPlan(['easy', 'hard']), ['easy', 'hard', 'hard']);
-  assert.deepEqual(wordPlan(['hard', 'medium']), ['medium', 'hard', 'hard']);
+  assert.deepEqual(wordPlan(['hard', 'medium']), ['medium', 'medium', 'hard']);
   assert.deepEqual(wordPlan(['easy', 'medium', 'hard']), ['easy', 'medium', 'hard']);
 });
 

@@ -31,13 +31,14 @@ const FORBIDDEN_SYSTEM = [
 ].join(' ');
 
 // Which difficulty each of the 3 words should be, from the levels the host ticked:
-// one level → 3 of it; two levels → 1 of the easier, 2 of the harder; all three → 1 each.
+// one level → 3 of it; easy+medium → 1 easy 2 medium; easy+hard → 1 easy 2 hard;
+// medium+hard → 2 medium 1 hard; all three → 1 each.
 const ORDER = ['easy', 'medium', 'hard'];
 function wordPlan(levels) {
   const on = ORDER.filter(l => levels.includes(l));
   if (on.length === 0) return ['easy', 'medium', 'medium'];
   if (on.length === 1) return [on[0], on[0], on[0]];
-  if (on.length === 2) return [on[0], on[1], on[1]];
+  if (on.length === 2) return on[0] === 'medium' ? ['medium', 'medium', 'hard'] : [on[0], on[1], on[1]];
   return ['easy', 'medium', 'hard'];
 }
 
