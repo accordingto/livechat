@@ -493,6 +493,27 @@
       background: rgba(245,158,11,.08); border: 1px solid rgba(245,158,11,.35);
       border-radius: 10px; padding: 12px 16px; margin: 16px 0 0;
     }
+    /* AI access code, on the first step: every AI game reads it from the same
+       localStorage key (ai-access-code), so it is typed once here instead of inside
+       each game. Optional — empty just means the AI games use the built-in deck. */
+    .ai-setup {
+      margin: 20px 0 0; padding: 16px; border-radius: 12px;
+      background: var(--surface); border: 1px solid var(--border); border-left: 3px solid #10b981;
+    }
+    .ai-setup h4 { margin: 0 0 6px; font-size: .95rem; color: var(--text); }
+    .ai-setup p { margin: 0 0 12px; font-size: .84rem; line-height: 1.6; color: var(--text-dim); }
+    .ai-setup-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .ai-setup-row input {
+      flex: 1 1 180px; min-width: 0; padding: 10px 12px; border-radius: 10px; font-size: .95rem;
+      background: var(--bg); color: var(--text); border: 1px solid var(--border-3); font-family: inherit;
+    }
+    .ai-setup-row button {
+      padding: 10px 16px; border-radius: 10px; font-weight: 700; font-size: .9rem; cursor: pointer;
+      background: var(--btn-face); color: var(--text); border: 1px solid var(--border-3); font-family: inherit;
+    }
+    .ai-setup-status { margin-top: 10px; font-size: .84rem; line-height: 1.5; color: var(--text-dim); min-height: 1.3em; }
+    .ai-setup-status.is-ok { color: var(--ok-text-lit); }
+    .ai-setup-status.is-bad { color: var(--bad-text-soft); }
     .method-btn .method-icon.is-text { font-size: 1.15rem; font-weight: 900; letter-spacing: .5px; color: var(--text-dim); }
     .method-btn.active .method-icon.is-text { color: var(--text); }
     .method-detail { animation: fadeUp .3s ease both; }
@@ -795,6 +816,15 @@
       footerTagline: { zh: '所有遊戲完全免費，無需註冊', en: 'All games are free & no sign-up required' },
       substepLangTitle: { zh: '選擇介面語言', en: 'Choose the interface language' },
       substepLangDesc: { zh: '這個設定只影響「介面文字」——按鈕、說明、狀態列，主持人畫面與每個人手機上的卡片都跟著換。選好就整站生效，之後每一頁、每一款遊戲都是這個語言，換裝置才需要再選一次。', en: 'This only changes the interface — buttons, instructions, status lines, on this screen and on everyone\'s phone card. It applies to the whole site: every page and every game follows it from here on, and you only pick again on a different device.' },
+      aiSetupTitle: { zh: '🤖 AI 密碼（選填）', en: '🤖 AI access code (optional)' },
+      aiSetupDesc: { zh: '有 AI 的遊戲（例如 Say It Without Saying It AI）會用這組密碼請 AI 出題。只要在這裡輸入一次，這台裝置上的每一款 AI 遊戲都會用它。不填也可以玩，AI 遊戲會改用內建題庫。', en: 'Games with AI (such as Say It Without Saying It AI) use this code to ask the AI for prompts. Enter it once here and every AI game on this device uses it. You can leave it empty: the AI games then use the built-in deck.' },
+      aiSetupCheck: { zh: '測試', en: 'Check' },
+      aiSetupSaved: { zh: '已儲存在這台裝置。按「測試」確認密碼正確。', en: 'Saved on this device. Tap Check to confirm it works.' },
+      aiSetupEmpty: { zh: '沒有填密碼：AI 遊戲會使用內建題庫。', en: 'No code: the AI games will use the built-in deck.' },
+      aiSetupChecking: { zh: '測試中…', en: 'Checking…' },
+      aiSetupOk: { zh: '✅ 密碼正確，AI 可以使用（模型：{model}）', en: '✅ Code works — AI is ready (model: {model})' },
+      aiSetupFail: { zh: '❌ {msg}', en: '❌ {msg}' },
+      aiSetupOffline: { zh: '❌ 連不到 AI 服務（只有部署到 Vercel 的網站才能用）', en: '❌ Could not reach the AI service (it only works on the deployed Vercel site)' },
       substepLangNote: { zh: '⚠️ 遊戲題目本身永遠是英文：單字、劇情、問題、罪名都不會被翻譯。那些就是大家要拿來練習英文的東西，翻成中文這個網站就沒有意義了。', en: '⚠️ The prompts themselves are always English: the words, scenarios, questions and charges are never translated. They are the English everyone came to practise — translating them would defeat the point.' },
       substepCountTitle: { zh: '設定房間人數', en: 'Set the number of players' },
       substepCountDesc: { zh: '先設定玩家人數。下方的「房號」是系統自動產生的房間代碼，用來讓所有分頁、裝置同步同一批連結，通常不需要自己設定——只有要換回之前用過的房間時，才需要輸入房號並按「載入」。', en: 'Start with how many players there are. The "Room" code below is generated for you automatically, so every tab and device stays in sync with the same links — you usually don\'t need to touch it. Only type one in and press "Load" if you want to switch back to a room you used before.' },
@@ -951,7 +981,17 @@
           <button type="button" class="method-btn lang-btn" data-lang="en">
             <span class="method-icon is-text">EN</span><span class="method-label">English</span></button>
         </div>
-        <p class="lang-note" data-i18n="index.substepLangNote"></p>`;
+        <p class="lang-note" data-i18n="index.substepLangNote"></p>
+        <div class="ai-setup">
+          <h4 data-i18n="index.aiSetupTitle"></h4>
+          <p data-i18n="index.aiSetupDesc"></p>
+          <div class="ai-setup-row">
+            <input type="password" id="ai-setup-code" autocomplete="off" placeholder="AI_ACCESS_CODE">
+            <button type="button" id="ai-setup-check" data-i18n="index.aiSetupCheck"></button>
+          </div>
+          <div class="ai-setup-status" id="ai-setup-status"></div>
+        </div>`;
+      initAiSetup(panel);
       panel.querySelectorAll('.lang-btn').forEach(btn => {
         btn.onclick = () => I18N.setLang(btn.dataset.lang);
       });
@@ -964,6 +1004,52 @@
       nav.appendChild(next);
       panel.appendChild(nav);
       return panel;
+    }
+
+    // Same key as ai-test.html and every AI game page, so the code is entered once.
+    const AI_CODE_KEY = 'ai-access-code';
+    let aiSetupState = null;   // null = just the saved/empty hint; else { cls, key, vars }
+    function aiT(key, vars) {
+      let s = I18N.t('index', key);
+      if (vars) Object.keys(vars).forEach(k => { s = s.split('{' + k + '}').join(vars[k]); });
+      return s;
+    }
+    function renderAiSetupStatus() {
+      const el = document.getElementById('ai-setup-status');
+      const inp = document.getElementById('ai-setup-code');
+      if (!el || !inp) return;
+      const st = aiSetupState || { cls: '', key: inp.value.trim() ? 'aiSetupSaved' : 'aiSetupEmpty' };
+      el.className = 'ai-setup-status' + (st.cls ? ' ' + st.cls : '');
+      el.textContent = aiT(st.key, st.vars);
+    }
+    function initAiSetup(panel) {
+      const inp = panel.querySelector('#ai-setup-code');
+      const btn = panel.querySelector('#ai-setup-check');
+      try { inp.value = localStorage.getItem(AI_CODE_KEY) || ''; } catch (e) {}
+      inp.addEventListener('input', () => {
+        try { localStorage.setItem(AI_CODE_KEY, inp.value.trim()); } catch (e) {}
+        aiSetupState = null; renderAiSetupStatus();
+      });
+      btn.onclick = async () => {
+        const code = inp.value.trim();
+        if (!code) { aiSetupState = null; renderAiSetupStatus(); return; }
+        aiSetupState = { cls: '', key: 'aiSetupChecking' }; renderAiSetupStatus();
+        btn.disabled = true;
+        try {
+          const r = await fetch('/api/ai-test', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ code, action: 'check' }) });
+          const j = await r.json().catch(() => ({}));
+          aiSetupState = r.ok && j.ok
+            ? { cls: 'is-ok', key: 'aiSetupOk', vars: { model: j.model || '?' } }
+            : { cls: 'is-bad', key: 'aiSetupFail', vars: { msg: j.error || ('HTTP ' + r.status) } };
+        } catch (e) {
+          aiSetupState = { cls: 'is-bad', key: 'aiSetupOffline' };
+        }
+        btn.disabled = false;
+        renderAiSetupStatus();
+      };
+      setTimeout(renderAiSetupStatus, 0);
+      I18N.onChange(renderAiSetupStatus);
     }
 
     function renderLangBtns() {
