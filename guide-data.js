@@ -608,3 +608,23 @@ GAME_GUIDES.tabooAi = (() => {
                            en: 'Hard words pay the most, but a Taboo! costs more on them too — high risk, high reward.' });
   return g;
 })();
+
+// Pick a Side! AI: the same guide, plus the topic chips and the AI writing the takes.
+GAME_GUIDES.hottakeAi = (() => {
+  const g = JSON.parse(JSON.stringify(GAME_GUIDES.hottake));
+  const how = g.sections.find(x => x.steps);
+  const tips = g.sections.find(x => x.tips);
+  g.tagline = {
+    zh: '先選一個主題，AI 就寫一句這個主題的大膽意見，每個人選邊站，然後說出理由。',
+    en: 'Pick a topic and the AI writes a bold opinion about it; everyone picks a side, then defends it.',
+  };
+  how.steps.unshift({
+    zh: '抽題前，在畫面上方的主題列點一個主題（食物、旅行、學校與工作…，或 🎲 隨機）。主題可以每一題換；AI 密碼在首頁房間設定第 1 步填，沒填或 AI 失敗時改用內建題庫。',
+    en: 'Before spinning, tap a topic in the row at the top (Food, Travel, School & Work… or 🎲 Mixed). You can change it before any spin. The AI access code goes on step 1 of the home page setup; without it, or if the AI fails, the built-in list is used.',
+  });
+  tips.tips.unshift({
+    zh: '看大家的興趣挑主題：聊得起來的主題比難的題目更重要。同一場出過的題目不會再出現，按「🆕 新房間」開新的一場才會重來。',
+    en: 'Pick topics the room cares about — a topic people can talk about beats a clever take. Takes already used this event will not come back until you start a new room (🆕 New Room).',
+  });
+  return g;
+})();
