@@ -649,3 +649,23 @@ GAME_GUIDES.conquestAi = (() => {
   return g;
 })();
 
+// Sophie's Choice AI: the same guide, plus the topic chips and the AI writing the dilemmas.
+GAME_GUIDES.sophiesAi = (() => {
+  const g = JSON.parse(JSON.stringify(GAME_GUIDES.sophies));
+  const how = g.sections.find(x => x.steps);
+  const tips = g.sections.find(x => x.tips);
+  g.tagline = {
+    zh: '先選一個主題，AI 就寫一個這個主題的兩難情境，每個人選 A、B，或自己的答案。',
+    en: 'Pick a topic and the AI writes a dilemma about it; everyone picks A, B, or their own answer.',
+  };
+  if (how) how.steps.unshift({
+    zh: '抽情境前，在畫面上方的主題列點一個主題（工作、學校、朋友、家人…，或 🎲 隨機）。每一題之前都可以換；AI 密碼在首頁房間設定第 1 步填，沒填或 AI 失敗時改用內建題庫。',
+    en: 'Before drawing, tap a topic in the row at the top (Work, School, Friends, Family… or 🎲 Mixed). You can change it before any draw. The AI access code goes on step 1 of the home page setup; without it, or if the AI fails, the built-in list is used.',
+  });
+  if (tips) tips.tips.unshift({
+    zh: 'AI 寫的情境都是日常小兩難，不會碰生死、暴力、疾病、政治或宗教。同一場出過的情境不會再出現，按「🆕 新房間」開新的一場才會重來。',
+    en: 'AI dilemmas stay everyday-sized: no life-or-death, violence, illness, politics or religion. Situations used this event will not come back until you start a new room (🆕 New Room).',
+  });
+  return g;
+})();
+
