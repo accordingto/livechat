@@ -34,6 +34,16 @@ test('words: returns 3 cleaned, de-duplicated words and skips the avoid list', a
   assert.deepEqual(sent.avoid, ['apple']);
 });
 
+test('words: plural/singular forms of avoided words are skipped and the spare candidate fills the slot', async () => {
+  const r = await run({ action: 'words', levels: ['easy'], avoid: ['Apple', 'glasses'] }, groq({ words: [
+    { level: 'easy', word: 'Apples', emoji: '🍎' }, { level: 'easy', word: 'Glass', emoji: '🥛' },
+    { level: 'easy', word: 'Spoon', emoji: '🥄' }, { level: 'easy', word: 'Spoons', emoji: '🥄' },
+    { level: 'easy', word: 'Lamp', emoji: '💡' }, { level: 'easy', word: 'Kite', emoji: '🪁' },
+  ] }));
+  assert.equal(r.statusCode, 200);
+  assert.deepEqual(r.body.words.map(w => w.word), ['Spoon', 'Lamp', 'Kite']);
+});
+
 test('words: fewer than 3 usable words is a 502 (host falls back to the deck)', async () => {
   const r = await run({ action: 'words', levels: ['easy'] }, groq({ words: [{ word: 'cat', emoji: '🐱' }] }));
   assert.equal(r.statusCode, 502);

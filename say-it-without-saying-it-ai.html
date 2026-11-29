@@ -2280,8 +2280,12 @@
       else {
         try {
           const plan = wordPlan();
-          const d = await aiCall({ action: 'words', levels, avoid: aiUsed.slice(-60) });
+          const d = await aiCall({ action: 'words', levels, avoid: aiUsed.slice(-80) });
           choices = d.words.map((w, k) => ({ word: w.word, emoji: w.emoji, forbidden: null, level: w.level || plan[k] }));
+          // all three are spent the moment the clue giver sees them, picked or not: an
+          // unpicked word coming back to the next clue giver is one the guessers already
+          // heard about, so it would give the answer away
+          choices.forEach(c => rememberAiWord(c.word));
         } catch (e) { aiNote = tt('aiFallback', { err: e.message }); }
       }
       if (rid !== roundId || state !== 'ready' || !aiPick) return;
@@ -2299,7 +2303,6 @@
       renderAll();
       let forbidden = c.forbidden;
       if (!forbidden) {
-        rememberAiWord(c.word);
         forbidden = [];
         if (forbiddenOn) {
           try { forbidden = (await aiCall({ action: 'forbidden', word: c.word })).forbidden; }
