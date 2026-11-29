@@ -1033,7 +1033,23 @@
     let aiNote = '';   // host-screen warning when the AI was skipped or failed
     const AI_CODE_KEY = 'ai-access-code';
     const AI_USED_KEY = 'sayItAiUsedWords.v1';
-    let aiUsed = (() => { try { const a = JSON.parse(localStorage.getItem(AI_USED_KEY)); return Array.isArray(a) ? a : []; } catch (_) { return []; } })();
+    /* Both "already used" lists (the AI words here, the deck indices in `used`) belong to
+       one room code: a new event starts with "🆕 New Room" on the home page, and a new
+       room means a new group of players, so words can be used again. The room each list
+       was saved under is read once at load (aiUsedRoom / usedRoom) and compared with
+       ROOM.code after ROOM.init() — see syncUsedToRoom(). Reloading or coming back from
+       the hub keeps the same code, so the lists survive that. */
+    let aiUsedRoom = null;
+    let aiUsed = (() => {
+      try {
+        const a = JSON.parse(localStorage.getItem(AI_USED_KEY));
+        if (Array.isArray(a)) return a;   // old format: no room attached
+        if (a && Array.isArray(a.words)) { aiUsedRoom = a.room || null; return a.words; }
+      } catch (_) {}
+      return [];
+    })();
+    let usedRoom = null;
+    const roomKey = () => (typeof ROOM !== 'undefined' && ROOM.code) || null;
     let roundForbidden = null; // card.forbidden sliced to bannedCount at deal time, so a mid-round
                                 // setting change can't retroactively add or drop a banned word
     let roundId = '';
@@ -1173,11 +1189,12 @@
          wrong cards, so it's safer to just start the "seen" list over. */
       if (Array.isArray(saved && saved.used) && saved.deckLen === DECK.length) {
         used = saved.used.filter(i => Number.isInteger(i) && i >= 0 && i < DECK.length);
+        usedRoom = saved.usedRoom || null;
       }
     } catch (e) { /* ignore */ }
 
     function saveOptions() {
-      try { localStorage.setItem(OPTIONS_KEY, JSON.stringify({ forbiddenOn, levels, bannedCount, boardMode, scoresHidden, cardPreviewOn, secretsOn, used, deckLen: DECK.length })); } catch (e) { /* ignore */ }
+      try { localStorage.setItem(OPTIONS_KEY, JSON.stringify({ forbiddenOn, levels, bannedCount, boardMode, scoresHidden, cardPreviewOn, secretsOn, used, usedRoom: roomKey(), deckLen: DECK.length })); } catch (e) { /* ignore */ }
     }
 
     /* the indices of every card at a ticked difficulty — the union, so ticking all
@@ -1480,6 +1497,7 @@
     tempNames = Array.isArray(savedTempNames) ? savedTempNames.map(x => typeof x === 'string' ? x : '') : [];
     // ROOM.init() can restore a persisted count of 2 (shared across games) without
     // running onCountChange, so the same correction has to happen here too
+    syncUsedToRoom();
     reconcileAway(ROOM.count);
     reconcileTempNames(ROOM.count);
     if (activeCount() < 3 && forbiddenOn) { forbiddenOn = false; saveOptions(); }
@@ -2246,7 +2264,17 @@
     function rememberAiWord(w) {
       aiUsed.push(String(w).toLowerCase());
       aiUsed = aiUsed.slice(-200);
-      try { localStorage.setItem(AI_USED_KEY, JSON.stringify(aiUsed)); } catch (_) {}
+      saveAiUsed();
+    }
+    function saveAiUsed() {
+      try { localStorage.setItem(AI_USED_KEY, JSON.stringify({ room: roomKey(), words: aiUsed })); } catch (_) {}
+    }
+    // a different room code than the lists were saved under = a new event: start both over
+    function syncUsedToRoom() {
+      const code = roomKey();
+      if (!code) return;
+      if (aiUsedRoom !== code) { aiUsed = []; aiUsedRoom = code; saveAiUsed(); }
+      if (usedRoom !== code) { used = []; usedRoom = code; saveOptions(); }
     }
     /* Which difficulty each of the 3 words gets — same rule as api/taboo-ai.js's
        wordPlan(): one level ticked → 3 of it; easy+medium → 1 easy 2 medium; easy+hard →
