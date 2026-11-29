@@ -57,6 +57,13 @@ test('forbidden: single words only, no forms of the secret word, max 6', async (
   assert.deepEqual(r.body.forbidden, ['Yellow', 'Sweet', 'Spiky', 'Juice', 'Crown', 'Hawaii']);
 });
 
+test('forbidden: vague filler words are dropped and the next candidates fill in, strongest first', async () => {
+  const r = await run({ action: 'forbidden', word: 'Rain' }, groq({ forbidden: ['Water', 'thing', 'Umbrella', 'Good', 'Wet', 'Cloud', 'Storm', 'Drop', 'Weather'] }));
+  assert.equal(r.statusCode, 200);
+  assert.deepEqual(r.body.forbidden, ['Water', 'Umbrella', 'Wet', 'Cloud', 'Storm', 'Drop']);
+  assert.match(groq.last.messages[0].content, /most giveaway first/);
+});
+
 test('forbidden: needs a word', async () => {
   const r = await run({ action: 'forbidden', word: '' });
   assert.equal(r.statusCode, 400);
