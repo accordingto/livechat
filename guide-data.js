@@ -628,3 +628,24 @@ GAME_GUIDES.hottakeAi = (() => {
   });
   return g;
 })();
+
+// Dare Conquest AI: the same guide, with the AI writing each truth and dare.
+GAME_GUIDES.conquestAi = (() => {
+  const g = JSON.parse(JSON.stringify(GAME_GUIDES.conquest));
+  const how = g.sections.find(x => x.steps);
+  const tips = g.sections.find(x => x.tips);
+  g.tagline = {
+    zh: '同一個棋盤遊戲，真心話與大冒險改由 AI 當場出題，每一題都是新的。',
+    en: 'The same board game, with every truth and dare written fresh by the AI.',
+  };
+  if (how) how.steps.unshift({
+    zh: '題目難度一樣在設定畫面勾選（簡單／中等／困難，可複選）；每次喊 TRUTH 或 DARE，AI 就從勾起來的難度裡挑一個，寫一題新的。AI 密碼在首頁房間設定第 1 步填，沒填或 AI 失敗時改用內建題庫。',
+    en: 'Tick the difficulties on the setup screen as usual (easy / medium / hard, any mix). Each TRUTH or DARE call, the AI picks one of the ticked levels and writes a new one. The AI access code goes on step 1 of the home page setup; without it, or if the AI fails, the built-in decks are used.',
+  });
+  if (tips) tips.tips.unshift({
+    zh: 'AI 偶爾會寫出不適合的題目——按「🔄 換一題」就好，換題沒有次數限制。同一場出過的題目不會再出現，按「🆕 新房間」開新的一場才會重來。',
+    en: 'Now and then the AI may write one that does not fit — just tap "🔄 New Question"; swaps are unlimited. Challenges used this event will not come back until you start a new room (🆕 New Room).',
+  });
+  return g;
+})();
+
