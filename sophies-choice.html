@@ -145,6 +145,22 @@
     .scenario-text { font-size: .88rem; font-weight: 500; color: var(--text-dim); line-height: 1.4; }
 
 
+    /* Topic chips: the host picks a category before drawing, and the AI writes the
+       next dilemma about it. Not a secret, so it sits on the shared screen. */
+    .cat-wrap { max-width: 760px; margin: 0 auto 18px; text-align: center; }
+    .cat-label { font-size: .8rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 10px; }
+    .cat-row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+    .cat-btn {
+      background: var(--btn-face); color: var(--text-dim); border: 1.5px solid var(--border-3);
+      border-radius: 999px; padding: 8px 14px; font-size: .9rem; font-weight: 700; cursor: pointer;
+      font-family: inherit; transition: background .15s, border-color .15s, color .15s;
+    }
+    .cat-btn:hover { background: var(--btn-face-hi); }
+    .cat-btn.on { background: #f59e0b; border-color: #f59e0b; color: var(--btn-ink); }
+    .cat-btn:disabled { opacity: .5; cursor: not-allowed; }
+    .ai-note { max-width: 760px; margin: 0 auto 14px; text-align: center; font-size: .85rem; color: var(--warn-text-soft, #fcd34d); line-height: 1.5; }
+    .ai-note:empty { display: none; }
+    .sc-cat-tag { display: block; text-align: center; font-size: .85rem; font-weight: 700; color: var(--text-dim); margin-top: 14px; }
   </style>
 </head>
 <body data-guide="sophies" data-guide-next="game">
@@ -157,6 +173,13 @@
   <div class="header">
     <h1>🤔 Sophie's Choice</h1>
   </div>
+
+  <div id="ai-toggle"></div>
+  <div class="cat-wrap" id="cat-wrap">
+    <div class="cat-label" data-i18n="sophies.catLabel">🗂️ Pick a topic, then draw</div>
+    <div class="cat-row" id="cat-row"></div>
+  </div>
+  <div class="ai-note" id="ai-note"></div>
 
   <div class="sc-card" id="sc-card">
 
@@ -222,8 +245,24 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
   <script src="room.js"></script>
   <script src="next-round.js"></script>
+  <script src="ai.js"></script>
   <script>
     I18N.registerDict('sophies', {
+      catLabel:     { zh: '🗂️ 先選一個主題，再抽情境', en: '🗂️ Pick a topic, then draw' },
+      cat_mixed:    { zh: '🎲 隨機', en: '🎲 Mixed' },
+      cat_work:     { zh: '💼 工作', en: '💼 Work' },
+      cat_school:   { zh: '🎒 學校', en: '🎒 School' },
+      cat_friends:  { zh: '🤝 朋友', en: '🤝 Friends' },
+      cat_family:   { zh: '👨‍👩‍👧 家人', en: '👨‍👩‍👧 Family' },
+      cat_money:    { zh: '💰 金錢', en: '💰 Money' },
+      cat_travel:   { zh: '✈️ 旅行', en: '✈️ Travel' },
+      cat_tech:     { zh: '📱 科技與社群', en: '📱 Tech & Social Media' },
+      cat_neighbors:{ zh: '🏙️ 鄰居與陌生人', en: '🏙️ Neighbors & Strangers' },
+      cat_food:     { zh: '🍜 食物與聚會', en: '🍜 Food & Parties' },
+      aiThinking:   { zh: '🤖 AI 正在寫情境…', en: '🤖 The AI is writing a situation…' },
+      aiNoCode:     { zh: '⚠️ 這台裝置沒有填 AI 密碼，改用內建題庫（不分主題）。到首頁房間設定第 1 步填寫。', en: '⚠️ No AI access code on this device, so the built-in list is used (no topics). Enter it on step 1 of the home page setup.' },
+      aiFallback:   { zh: '⚠️ AI 出題失敗（{err}），這一題改用內建題庫。', en: '⚠️ The AI could not write a situation ({err}), so this one is from the built-in list.' },
+      builtinTag:   { zh: '📚 內建題庫', en: '📚 Built-in list' },
       roundLabel: { zh: '回合', en: 'Round' },
       situationLabel: { zh: '🎯 情境', en: '🎯 The Situation' },
       placeholderText: { zh: '按下<strong>抽取</strong>揭曉情境', en: 'Press <strong>Draw</strong> to reveal the situation' },
@@ -251,6 +290,82 @@
 
     GAME_RENDER.injectCSS();
     const scenarios = GAME_DATA.sophies;
+
+    /* ── Topics + AI ──
+       The host picks a topic before drawing; the AI writes the next dilemma about it.
+       Ids match api/sophies-ai.js. Same access code as every AI page (step 1 of the
+       home page setup). Dilemmas already used are kept per room code, so a new event
+       (🆕 New Room) starts over while a reload keeps them. Any failure falls back to
+       the built-in list. */
+    const CATS = ['mixed', 'work', 'school', 'friends', 'family', 'money', 'travel', 'tech', 'neighbors', 'food'];
+    const OPTIONS_KEY = 'sophiesAiOptions.v1';
+    let category = (() => { try { const o = JSON.parse(localStorage.getItem(OPTIONS_KEY)); return CATS.includes(o && o.category) ? o.category : 'mixed'; } catch (_) { return 'mixed'; } })();
+    function setCategory(c) {
+      if (!CATS.includes(c) || rolling) return;
+      category = c;
+      try { localStorage.setItem(OPTIONS_KEY, JSON.stringify({ category })); } catch (_) {}
+      renderCats();
+    }
+    function renderCats() {
+      // topics only steer the AI, so they go away with it
+      document.getElementById('cat-wrap').classList.toggle('hidden', !AI.on('sophies'));
+      const row = document.getElementById('cat-row');
+      row.innerHTML = '';
+      CATS.forEach(c => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'cat-btn' + (c === category ? ' on' : '');
+        b.textContent = st('cat_' + c);
+        b.disabled = rolling;
+        b.onclick = () => setCategory(c);
+        row.appendChild(b);
+      });
+    }
+    const AI_CODE_KEY = 'ai-access-code';
+    const AI_USED_KEY = 'sophiesAiUsed.v1';
+    const aiCode = () => { try { return (localStorage.getItem(AI_CODE_KEY) || '').trim(); } catch (_) { return ''; } };
+    let aiUsedRoom = null;
+    let aiUsed = (() => {
+      try { const a = JSON.parse(localStorage.getItem(AI_USED_KEY)); if (a && Array.isArray(a.items)) { aiUsedRoom = a.room || null; return a.items; } } catch (_) {}
+      return [];
+    })();
+    function saveAiUsed() {
+      try { localStorage.setItem(AI_USED_KEY, JSON.stringify({ room: (typeof ROOM !== 'undefined' && ROOM.code) || null, items: aiUsed })); } catch (_) {}
+    }
+    function syncUsedToRoom() {
+      const code = typeof ROOM !== 'undefined' && ROOM.code;
+      if (code && aiUsedRoom !== code) { aiUsed = []; aiUsedRoom = code; saveAiUsed(); }
+    }
+    function setNote(t) { document.getElementById('ai-note').textContent = t || ''; }
+    // resolves to { sc, cat } — cat is the topic id, or null for a built-in scenario
+    async function fetchScenario(builtin) {
+      if (!AI.on('sophies')) { setNote(''); return { sc: builtin(), cat: null }; }
+      if (!aiCode()) { setNote(st('aiNoCode')); return { sc: builtin(), cat: null }; }
+      try {
+        let r;
+        try {
+          r = await fetch('/api/sophies-ai', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ code: aiCode(), action: 'scenario', category, avoid: aiUsed.slice(-20) }) });
+        } catch (_) { throw new Error('offline'); }
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok || !d.situation) throw new Error(d.error || ('HTTP ' + r.status));
+        aiUsed.push(d.situation.slice(0, 120)); aiUsed = aiUsed.slice(-60); saveAiUsed();
+        setNote('');
+        return { sc: { cat: '', situation: d.situation, a: d.a, b: d.b }, cat: d.category || category };
+      } catch (e) {
+        setNote(st('aiFallback', { err: e.message }));
+        return { sc: builtin(), cat: null };
+      }
+    }
+    let scenarioCat = null;
+    // the scenario card plus a small line saying which topic it came from
+    function renderScenario(ct, sc) {
+      GAME_RENDER.sophies(ct, sc);
+      const tag = document.createElement('span');
+      tag.className = 'sc-cat-tag';
+      tag.textContent = scenarioCat ? st('cat_' + scenarioCat) : st('builtinTag');
+      ct.appendChild(tag);
+    }
 
     let round   = 0;
     let used    = [];
@@ -283,6 +398,7 @@
       onCountChange: () => { renderTally(); nextGate.sync(); },
       onNameChange: () => { ROOM.render(); renderTally(); },
     });
+    syncUsedToRoom();
 
     /* The cards draw the next situation, the host's Draw button is the backup. A
        pick isn't the end of a round here — the reasons are the game — so one tap
@@ -431,6 +547,8 @@
       });
     }
     buildList();
+    AI.mountToggle('ai-toggle', 'sophies', () => { setNote(''); renderCats(); });
+    renderCats();
 
     function loadScenario(sc, idx) {
       const btn  = document.getElementById('draw-btn');
@@ -443,7 +561,8 @@
       card.classList.add('landed');
       ct.classList.remove('show');
       ct.innerHTML = '';
-      GAME_RENDER.sophies(ct, sc);
+      scenarioCat = null;
+      renderScenario(ct, sc);
       currentScenario = sc;
       ct.classList.add('show');
       round++;
@@ -473,17 +592,27 @@
       ct.innerHTML = `<span class="gr-text" id="sc-roll-text">${st('rollingText')}</span>`;
       ct.classList.add('show');
 
-      let avail = scenarios.map((_,i) => i).filter(i => !used.includes(i));
-      if (!avail.length) { used = []; avail = scenarios.map((_,i) => i); }
-      const fi = avail[Math.floor(Math.random() * avail.length)];
-      used.push(fi);
+      renderCats();   // locked while the AI is writing
+      const builtin = () => {
+        let avail = scenarios.map((_,i) => i).filter(i => !used.includes(i));
+        if (!avail.length) { used = []; avail = scenarios.map((_,i) => i); }
+        const fi = avail[Math.floor(Math.random() * avail.length)];
+        used.push(fi);
+        return scenarios[fi];
+      };
+      // ask the AI while the slot animation runs; whichever finishes last reveals
+      const scP = fetchScenario(builtin);
 
       GAME_RENDER.drawTick(
         scenarios,
         tick => { document.getElementById('sc-roll-text').textContent = tick.situation; },
-        () => {
-          const sc = scenarios[fi];
-          GAME_RENDER.sophies(ct, sc);
+        async () => {
+          const rollText = document.getElementById('sc-roll-text');
+          if (rollText) rollText.textContent = st('aiThinking');
+          const got = await scP;
+          const sc = got.sc;
+          scenarioCat = got.cat;
+          renderScenario(ct, sc);
           currentScenario = sc;
           card.classList.remove('rolling');
           card.classList.add('landed');
@@ -492,6 +621,7 @@
           renderDrawBtnLabel();
           btn.disabled    = false;
           rolling = false;
+          renderCats();
           // after round++ and rolling = false: the next-round gate reads both when
           // it decides what the cards may show (whether the first draw or a later
           // one, and only once the animation is over)
@@ -516,7 +646,8 @@
       // never touched again, so its "🎯 THE SITUATION" label and "C. Something
       // else" option are baked into the DOM in whatever language was active at
       // draw time — redraw it so a language switch mid-round actually takes effect
-      if (currentScenario) GAME_RENDER.sophies(document.getElementById('sc-content'), currentScenario);
+      if (currentScenario) renderScenario(document.getElementById('sc-content'), currentScenario);
+      renderCats();
     });
   </script>
 </body>

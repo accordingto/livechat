@@ -677,6 +677,7 @@
       font-size: .84rem; color: var(--text-dim);
     }
     .phase-summary b { color: var(--text); }
+      /* ── AI version ── */
   </style>
 </head>
 <body data-guide="taboo" data-guide-next="game">
@@ -689,6 +690,7 @@
   <div class="header">
     <h1>🙊 Say It Without Saying It</h1>
   </div>
+  <div id="ai-toggle"></div>
 
   <div class="fb-warning hidden" id="fb-warning"></div>
 
@@ -747,7 +749,7 @@
     <div class="call-row hidden" id="call-row">
       <div class="call-hdr" id="call-hdr"></div>
       <div class="call-btns">
-        <button class="call-btn yes" onclick="ruleTaboo(true)" data-i18n="taboo.callYesBtn">🚨 Yes — +2 to the referee, −1 to the clue giver</button>
+        <button class="call-btn yes" id="call-yes-btn" onclick="ruleTaboo(true)">🚨 Yes — +2 to the referee, −1 to the clue giver</button>
         <button class="call-btn no" onclick="ruleTaboo(false)" data-i18n="taboo.callNoBtn">👌 No — keep playing this round</button>
       </div>
     </div>
@@ -843,8 +845,19 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
   <script src="room.js"></script>
+  <script src="ai.js"></script>
   <script>
     I18N.registerDict('taboo', {
+      levelTagEasy: { zh: '🟢 簡單 · +2', en: '🟢 Easy · +2' },
+      levelTagMedium: { zh: '🟡 中等 · +3', en: '🟡 Medium · +3' },
+      levelTagHard: { zh: '🔴 困難 · +4', en: '🔴 Hard · +4' },
+      wordWorth: { zh: '這個字：{tag}（答對時描述者與猜中的人各得這麼多分）', en: 'This word: {tag} (the clue giver and the guesser each get this on a correct guess)' },
+      aiLoading: { zh: '🤖 AI 正在幫 {giver} 想 3 個字…', en: '🤖 The AI is picking 3 words for {giver}…' },
+      aiChoose: { zh: '🎤 {giver} 正在從 3 個字裡挑一個 — 請他看自己的卡片', en: '🎤 {giver} is choosing 1 of 3 words — on their own card' },
+      aiForbidden: { zh: '🤖 AI 正在為 {giver} 選的字產生禁字…', en: "🤖 The AI is writing the forbidden words for {giver}'s word…" },
+      aiNoCode: { zh: '⚠️ 沒有 AI 存取碼 — 這一輪用內建題庫', en: '⚠️ No AI access code — using the built-in deck this round' },
+      aiFallback: { zh: '⚠️ AI 出題失敗（{err}）— 這一輪用內建題庫', en: '⚠️ AI words failed ({err}) — using the built-in deck this round' },
+      aiForbiddenFail: { zh: '⚠️ AI 禁字產生失敗（{err}）— 這一輪沒有禁字', en: '⚠️ AI forbidden words failed ({err}) — no forbidden words this round' },
       roundLabel: { zh: '回合', en: 'Round' },
       fbWarning: {
         zh: '⚠️ 這個遊戲需要玩家卡片才能進行：祕密字只會出現在描述者的手機上，絕不會顯示在這個畫面。請開啟 <code>firebase-config.js</code>，並依照檔案開頭的設定步驟操作。',
@@ -869,7 +882,7 @@
       mediumLabel: { zh: '🟡 中等', en: '🟡 Medium' },
       hardLabel: { zh: '🔴 困難', en: '🔴 Hard' },
       levelLockedHint: { zh: '至少要留一個難度', en: 'Keep at least one level ticked' },
-      callYesBtn: { zh: '🚨 成立 — 裁判 +2，描述者 −1', en: '🚨 Yes — +2 to the referee, −1 to the clue giver' },
+      callYesBtn: { zh: '🚨 成立 — 裁判 +2，描述者 −{loss}', en: '🚨 Yes — +2 to the referee, −{loss} to the clue giver' },
       callNoBtn: { zh: '👌 不成立 — 繼續這一輪', en: '👌 No — keep playing this round' },
       dealBtn: { zh: '🎬 發一個題目', en: '🎬 Deal a Word' },
       dealFirstPreviewBtn: { zh: '🎬 發第一個題目', en: '🎬 Deal the first word' },
@@ -917,7 +930,7 @@
       refIsRefereeing: { zh: '👀 {ref} 是這輪的裁判 — 由他持有禁字清單', en: '👀 {ref} is refereeing this round — they hold the forbidden words' },
       wordWas: { zh: '答案是 {emoji} {word}', en: 'The word was {emoji} {word}' },
       gotItResult: { zh: '✅ {who} 猜對了 — {who} +{whoPts}，{giver} +{giverPts}！', en: '✅ {who} got it — +{whoPts} for {who}, +{giverPts} for {giver}!' },
-      foulResult: { zh: '🚨 {who} 抓到禁字 — {who} +{whoPts}，{giver} −1！', en: '🚨 {who} caught a forbidden word — +{whoPts} for {who}, −1 for {giver}!' },
+      foulResult: { zh: '🚨 {who} 抓到禁字 — {who} +{whoPts}，{giver} −{loss}！', en: '🚨 {who} caught a forbidden word — +{whoPts} for {who}, −{loss} for {giver}!' },
       boostBadge: { zh: '×2 落後加分中', en: '×2 catch-up bonus active' },
       boostNote: { zh: '🔥 ×2 落後加分：分數比全場平均低 {n} 分以上的人，這輪得分加倍', en: '🔥 ×2 catch-up bonus: anyone {n}+ points below the room average scores double' },
       timeUpResult: { zh: '⏰ 時間到 — 這輪不計分。', en: "⏰ Time's up — no points this round." },
@@ -946,7 +959,7 @@
       gotItKind: { zh: '✅ 答對了', en: '✅ Got it' },
       roundEndedKind: { zh: '⏹️ 這輪結束', en: '⏹️ Round ended' },
       plusForYou: { zh: '（你 +{pts}！）', en: ' (+{pts} for you!)' },
-      minusOneForYou: { zh: '（你 −1）', en: ' (−1 for you)' },
+      minusOneForYou: { zh: '（你 −{loss}）', en: ' (−{loss} for you)' },
       hideDeckBtn: { zh: '🙈 收起題庫', en: '🙈 Hide the deck' },
       browseDeckBtn: { zh: "👁️ 瀏覽全部 {n} 個題目（暴雷 — 分享畫面時請勿開啟）", en: "👁️ Browse all {n} words (spoilers — don't open while sharing)" },
       scoreDisplayLabel: { zh: '📊 分數顯示', en: '📊 Score display' },
@@ -1001,6 +1014,31 @@
        persisted via ROOM.setExtra(), same as `away`. */
     let tempNames = [];
     let card = null;
+    /* AI version: the clue giver picks 1 of 3 words, then the forbidden words are
+       written for that word. phase: 'loading' (fetching 3 words) | 'choose' (giver's
+       card shows the 3) | 'forbidden' (fetching forbidden words for the pick).
+       Each choice: { word, emoji, forbidden } — forbidden is filled only for
+       built-in-deck fallbacks, which already have their own list. */
+    let aiPick = null;
+    let aiNote = '';   // host-screen warning when the AI was skipped or failed
+    const AI_USED_KEY = 'sayItAiUsedWords.v1';
+    /* Both "already used" lists (the AI words here, the deck indices in `used`) belong to
+       one room code: a new event starts with "🆕 New Room" on the home page, and a new
+       room means a new group of players, so words can be used again. The room each list
+       was saved under is read once at load (aiUsedRoom / usedRoom) and compared with
+       ROOM.code after ROOM.init() — see syncUsedToRoom(). Reloading or coming back from
+       the hub keeps the same code, so the lists survive that. */
+    let aiUsedRoom = null;
+    let aiUsed = (() => {
+      try {
+        const a = JSON.parse(localStorage.getItem(AI_USED_KEY));
+        if (Array.isArray(a)) return a;   // old format: no room attached
+        if (a && Array.isArray(a.words)) { aiUsedRoom = a.room || null; return a.words; }
+      } catch (_) {}
+      return [];
+    })();
+    let usedRoom = null;
+    const roomKey = () => (typeof ROOM !== 'undefined' && ROOM.code) || null;
     let roundForbidden = null; // card.forbidden sliced to bannedCount at deal time, so a mid-round
                                 // setting change can't retroactively add or drop a banned word
     let roundId = '';
@@ -1088,7 +1126,7 @@
 
     /* Banned words can be switched off for an easier round: then nobody's card shows
        them and there is nothing to call Taboo! on. The choice sticks between sessions. */
-    const OPTIONS_KEY = 'dontSayItOptions.v1';
+    const OPTIONS_KEY = 'dontSayItAiOptions.v1';
     const LEVELS = [
       { id: 'easy',   labelKey: 'easyLabel' },
       { id: 'medium', labelKey: 'mediumLabel' },
@@ -1108,7 +1146,7 @@
     // own name and score — see compactBoardFor() and play.html's rendering of it
     const BOARD_MODES = ['full', 'none', 'compact'];
     let forbiddenOn = true;
-    let levels = ['easy', 'medium'];
+    let levels = ['easy', 'medium', 'hard'];
     let bannedCount = 4;
     let boardMode = 'compact';
     const isLevelOn = id => levels.includes(id);
@@ -1140,11 +1178,12 @@
          wrong cards, so it's safer to just start the "seen" list over. */
       if (Array.isArray(saved && saved.used) && saved.deckLen === DECK.length) {
         used = saved.used.filter(i => Number.isInteger(i) && i >= 0 && i < DECK.length);
+        usedRoom = saved.usedRoom || null;
       }
     } catch (e) { /* ignore */ }
 
     function saveOptions() {
-      try { localStorage.setItem(OPTIONS_KEY, JSON.stringify({ forbiddenOn, levels, bannedCount, boardMode, scoresHidden, cardPreviewOn, secretsOn, used, deckLen: DECK.length })); } catch (e) { /* ignore */ }
+      try { localStorage.setItem(OPTIONS_KEY, JSON.stringify({ forbiddenOn, levels, bannedCount, boardMode, scoresHidden, cardPreviewOn, secretsOn, used, usedRoom: roomKey(), deckLen: DECK.length })); } catch (e) { /* ignore */ }
     }
 
     /* the indices of every card at a ticked difficulty — the union, so ticking all
@@ -1447,6 +1486,7 @@
     tempNames = Array.isArray(savedTempNames) ? savedTempNames.map(x => typeof x === 'string' ? x : '') : [];
     // ROOM.init() can restore a persisted count of 2 (shared across games) without
     // running onCountChange, so the same correction has to happen here too
+    syncUsedToRoom();
     reconcileAway(ROOM.count);
     reconcileTempNames(ROOM.count);
     if (activeCount() < 3 && forbiddenOn) { forbiddenOn = false; saveOptions(); }
@@ -1558,7 +1598,10 @@
       // phone" — and only the incoming clue giver gets to say it
       if (state === 'ready') {
         ROOM.clearAnswer(num - 1);
-        if (num === giverIdx + 1 && v.choice === 'ready') startRound();
+        if (num === giverIdx + 1) {
+          if (v.choice === 'pick') pickWord(Number(v.idx));
+          else if (v.choice === 'ready') pickRandom();
+        }
         return;
       }
 
@@ -1700,7 +1743,7 @@
     function toggleTimer() {
       // nothing to time until the word is open; pressing Start is the host saying
       // "just go" on the giver's behalf (a phone that won't load, say)
-      if (state === 'ready') { startRound(); return; }
+      if (state === 'ready') { pickRandom(); return; }
       timer.autoHeld = false;  // the host pressing the button always wins
       if (timer.running) { stopTicking(); timer.running = false; }
       else {
@@ -2160,19 +2203,15 @@
       refIdx = !forbiddenOn ? -1
              : announced && announced.ref >= 0 ? announced.ref
              : drawReferee(giverIdx);
-      // only cards at the chosen difficulty, and none repeated until that level runs dry
-      const deck = levelDeck();
-      let avail = deck.filter(i => !used.includes(i));
-      if (!avail.length) { used = []; avail = deck.slice(); }
-      const pick = avail[Math.floor(Math.random() * avail.length)];
-      used.push(pick);
-      saveOptions(); // persist the "seen" list so a reload mid-session can't repeat a word
-      card = DECK[pick];
-      roundForbidden = card.forbidden.slice(0, bannedCount);
+      // AI version: no word yet — the clue giver picks one of three (loadChoices)
+      card = null;
+      roundForbidden = null;
       round++;
       roundId = newId();
       dealId = '';   // this tap is spent; a second card's stale one can't deal again
       state = 'ready';
+      aiPick = { phase: 'loading', choices: [] };
+      aiNote = '';
       queue = [];
       rejected = [];
       seenBuzz = {};
@@ -2192,6 +2231,111 @@
       publishRound();
       renderTimer();
       renderAll();
+      loadChoices(roundId);
+    }
+
+    /* ── AI words ──
+       loadChoices() asks /api/taboo-ai for 3 words; pickWord() takes the giver's choice,
+       asks for its forbidden words, then starts the round. Every await re-checks that
+       the same round is still waiting, so a reset or a new deal mid-request is safe.
+       Any failure falls back to the built-in deck, so the game never stalls. */
+    const aiCode = () => AI.code();
+    async function aiCall(payload) {
+      let r;
+      try {
+        r = await fetch('/api/taboo-ai', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(Object.assign({ code: aiCode() }, payload)) });
+      } catch (_) { throw new Error('offline'); }
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.error || ('HTTP ' + r.status));
+      return d;
+    }
+    function rememberAiWord(w) {
+      aiUsed.push(String(w).toLowerCase());
+      aiUsed = aiUsed.slice(-200);
+      saveAiUsed();
+    }
+    function saveAiUsed() {
+      try { localStorage.setItem(AI_USED_KEY, JSON.stringify({ room: roomKey(), words: aiUsed })); } catch (_) {}
+    }
+    // a different room code than the lists were saved under = a new event: start both over
+    function syncUsedToRoom() {
+      const code = roomKey();
+      if (!code) return;
+      if (aiUsedRoom !== code) { aiUsed = []; aiUsedRoom = code; saveAiUsed(); }
+      if (usedRoom !== code) { used = []; usedRoom = code; saveOptions(); }
+    }
+    /* Which difficulty each of the 3 words gets — same rule as api/taboo-ai.js's
+       wordPlan(): one level ticked → 3 of it; easy+medium → 1 easy 2 medium; easy+hard →
+       1 easy 2 hard; medium+hard → 2 medium 1 hard; all three → 1 each. Used for the built-in-deck fallback so it matches the AI. */
+    function wordPlan() {
+      const on = ['easy', 'medium', 'hard'].filter(isLevelOn);
+      if (on.length <= 1) return [on[0] || 'easy', on[0] || 'easy', on[0] || 'easy'];
+      if (on.length === 2) return on[0] === 'medium' ? ['medium', 'medium', 'hard'] : [on[0], on[1], on[1]];
+      return ['easy', 'medium', 'hard'];
+    }
+    // three distinct built-in cards following wordPlan(), never repeated until a level runs dry
+    function deckChoices() {
+      const out = [];
+      for (const lvl of wordPlan()) {
+        let deck = DECK.map((c, i) => i).filter(i => DECK[i].level === lvl);
+        // a sheet-loaded deck may have no cards at this level: use any card instead
+        if (!deck.length) deck = DECK.map((c, i) => i);
+        let avail = deck.filter(i => !used.includes(i));
+        if (!avail.length) { used = used.filter(i => DECK[i].level !== lvl); avail = deck.slice(); }
+        const pick = avail[Math.floor(Math.random() * avail.length)];
+        used.push(pick);
+        const c = DECK[pick];
+        out.push({ word: c.word, emoji: c.emoji, forbidden: c.forbidden, level: lvl });
+      }
+      saveOptions();
+      return out;
+    }
+    async function loadChoices(rid) {
+      let choices = null;
+      if (!AI.on('taboo')) aiNote = '';   // AI switched off: built-in deck, no warning
+      else if (!aiCode()) aiNote = tt('aiNoCode');
+      else {
+        try {
+          const plan = wordPlan();
+          const d = await aiCall({ action: 'words', levels, avoid: aiUsed.slice(-80) });
+          choices = d.words.map((w, k) => ({ word: w.word, emoji: w.emoji, forbidden: null, level: w.level || plan[k] }));
+          // all three are spent the moment the clue giver sees them, picked or not: an
+          // unpicked word coming back to the next clue giver is one the guessers already
+          // heard about, so it would give the answer away
+          choices.forEach(c => rememberAiWord(c.word));
+        } catch (e) { aiNote = tt('aiFallback', { err: e.message }); }
+      }
+      if (rid !== roundId || state !== 'ready' || !aiPick) return;
+      aiPick = { phase: 'choose', choices: choices || deckChoices() };
+      pushState();
+      renderAll();
+    }
+    async function pickWord(idx) {
+      if (state !== 'ready' || !aiPick || aiPick.phase !== 'choose') return;
+      const c = aiPick.choices[idx];
+      if (!c) return;
+      const rid = roundId;
+      aiPick = { phase: 'forbidden', choices: aiPick.choices };
+      pushState();
+      renderAll();
+      let forbidden = c.forbidden;
+      if (!forbidden) {
+        forbidden = [];
+        if (forbiddenOn) {
+          try { forbidden = (await aiCall({ action: 'forbidden', word: c.word })).forbidden; }
+          catch (e) { aiNote = tt('aiForbiddenFail', { err: e.message }); }
+        }
+      }
+      if (rid !== roundId || state !== 'ready') return;
+      card = { word: c.word, emoji: c.emoji, forbidden, level: c.level || 'easy' };
+      roundForbidden = forbidden.slice(0, bannedCount);
+      aiPick = null;
+      startRound();
+    }
+    // the host's backup ("Open the word for X", ▶️ Start, a preview tap): pick at random
+    function pickRandom() {
+      if (aiPick && aiPick.phase === 'choose') pickWord(Math.floor(Math.random() * aiPick.choices.length));
     }
 
     /* The clue giver has opened the word on their own card. That tap is what makes the
@@ -2298,12 +2442,21 @@
     function isBehind(i) { return !catchUpBlocked[i] && ROOM.count > 1 && roomAverage() - (scores[i] || 0) >= CATCH_UP_GAP; }
     const multiplierFor = i => (isBehind(i) ? 2 : 1);
 
+    /* AI version: a correct guess is worth the word's difficulty — easy +2, medium +3,
+       hard +4 — to both the clue giver and the guesser (the catch-up ×2 still applies).
+       An upheld Taboo! gives the referee a flat +2 (they didn't pick the word) and costs
+       the clue giver −1 on easy/medium, −2 on hard. */
+    const LEVEL_PTS = { easy: 2, medium: 3, hard: 4 };
+    // an upheld Taboo! costs the clue giver more on a hard word: picking it is the risk
+    const TABOO_LOSS = { easy: 1, medium: 1, hard: 2 };
+    const wordPts = () => LEVEL_PTS[card && card.level] || 2;
+    const wordLoss = () => TABOO_LOSS[card && card.level] || 1;
     function awardPoint(buzzerNum) {
       const b = buzzerNum - 1;
       // both multipliers are read before either point lands, so the giver's +1 can't
       // move the average under the guesser's feet (or the other way round)
-      const giverPts = 1 * multiplierFor(giverIdx);
-      const whoPts = 1 * multiplierFor(b);
+      const giverPts = wordPts() * multiplierFor(giverIdx);
+      const whoPts = wordPts() * multiplierFor(b);
       scores[giverIdx] = (scores[giverIdx] || 0) + giverPts;
       scores[b] = (scores[b] || 0) + whoPts;
       popIdx = [giverIdx, b];
@@ -2316,9 +2469,10 @@
       if (res && res.type === 'foul' && res.who) {
         const whoPts = 2 * multiplierFor(res.who - 1);   // the catch-up bonus applies here too
         scores[res.who - 1] = (scores[res.who - 1] || 0) + whoPts;
-        scores[giverIdx] = (scores[giverIdx] || 0) - 1;
+        const loss = wordLoss();
+        scores[giverIdx] = (scores[giverIdx] || 0) - loss;
         res.whoPts = whoPts;
-        res.giverPts = -1;
+        res.giverPts = -loss;
         popIdx = [res.who - 1];
         lostIdx = [giverIdx];
         setTimeout(() => { popIdx = []; lostIdx = []; renderScores(); }, 600);
@@ -2347,6 +2501,7 @@
       dealId = newId();
       state = 'idle';
       card = null;
+      aiPick = null;
       roundForbidden = null;
       queue = [];
       rejected = [];
@@ -2481,6 +2636,10 @@
         awayLocked: activeCount() <= 2,
         timer: timerPayload(),
         next: nextPayload(i),
+        // AI version: only the clue giver's card learns the three choices
+        aiPick: state === 'ready' && aiPick && isGiver
+          ? { phase: aiPick.phase, choices: aiPick.phase === 'choose' ? aiPick.choices.map(c => ({ word: c.word, emoji: c.emoji, level: c.level, pts: LEVEL_PTS[c.level] || 1 })) : null }
+          : null,
       };
       if (state === 'idle' || !card) return base;
       const done = state === 'done';
@@ -2494,6 +2653,10 @@
         forbidden: forbiddenOn && !sealed && (isGiver || isRef || done) ? roundForbidden : null,
         // the word only ever reaches the clue giver, until the round is over
         target: (isGiver && !sealed) || done ? card.word : null,
+        // the difficulty isn't a secret: everyone sees what this word is worth
+        wordLevel: !sealed ? card.level : null,
+        wordPts: !sealed ? wordPts() : null,
+        wordLoss: !sealed ? wordLoss() : null,
         emoji: (isGiver && !sealed) || done ? card.emoji : null,
         buzzer: queue.length ? queue[0] : null,
         buzzerName: queue.length ? pname(queue[0] - 1) : null,
@@ -2620,7 +2783,7 @@
       if (p.state === 'done' && p.result) {
         const kind = p.result.type === 'foul' ? tt('tabooCaughtKind') : p.result.type === 'got' ? tt('gotItKind') : tt('roundEndedKind');
         const pts = p.result.type === 'foul' || p.result.type === 'got' ? tt('plusForYou', { pts: p.result.whoPts || (p.result.type === 'foul' ? 2 : 1) }) : '';
-        const penalty = p.result.type === 'foul' && p.isGiver ? tt('minusOneForYou') : '';
+        const penalty = p.result.type === 'foul' && p.isGiver ? tt('minusOneForYou', { loss: Math.abs(p.result.giverPts || -1) }) : '';
         info.push(`<div class="cp-result">${kind} — ${p.result.who}${p.result.youWon ? pts : ''}${penalty}</div>`);
       }
       if (dealPreview) actions.push(dealPreview);
@@ -2655,6 +2818,7 @@
       const ruling = state === 'playing' && tabooCalls.length > 0;
       if (confirmEnd && (state !== 'playing' || roundSig() !== confirmSig)) confirmEnd = false;
       document.getElementById('call-row').classList.toggle('hidden', !ruling);
+      document.getElementById('call-yes-btn').textContent = tt('callYesBtn', { loss: wordLoss() });
       document.getElementById('confirm-row').classList.toggle('hidden', !confirmEnd);
       document.getElementById('deal-row').classList.toggle('hidden', ruling || confirmEnd);
       if (ruling) {
@@ -2676,7 +2840,7 @@
                        : state === 'playing' ? tt('endTurnBtn', { name: pname(giverIdx) })
                        : state === 'done' ? tt('nextRoundBtn')
                        : tt('dealBtn');
-      deal.onclick = state === 'ready' ? () => startRound()
+      deal.onclick = state === 'ready' ? () => pickRandom()
                    : state === 'playing' ? () => askEndTurn()
                    : () => dealRound();
     }
@@ -2694,8 +2858,9 @@
       }
       if (state === 'ready') {
         el.classList.add('live');
-        el.innerHTML = `${tt('waitingGiverOpen', { giver: pname(giverIdx) })}
-          <span class="sl-sub">${tt('waitingGiverOpenSub')}</span>`;
+        const phase = aiPick ? aiPick.phase : 'choose';
+        const key = phase === 'loading' ? 'aiLoading' : phase === 'forbidden' ? 'aiForbidden' : 'aiChoose';
+        el.innerHTML = `${tt(key, { giver: pname(giverIdx) })}${aiNote ? `<span class="sl-sub">${aiNote}</span>` : ''}`;
         return;
       }
       if (state === 'playing') {
@@ -2719,7 +2884,9 @@
           el.classList.add('live');
           const ref = refIdx >= 0
             ? `<span class="sl-sub">${tt('refIsRefereeing', { ref: pname(refIdx) })}</span>` : '';
-          el.innerHTML = `${tt('giverIsLive', { giver: pname(giverIdx) })}${ref}`;
+          const tag = card && card.level ? tt('levelTag' + card.level[0].toUpperCase() + card.level.slice(1)) : '';
+          const worth = tag ? `<span class="sl-sub">${tt('wordWorth', { tag })}</span>` : '';
+          el.innerHTML = `${tt('giverIsLive', { giver: pname(giverIdx) })}${ref}${worth}${aiNote ? `<span class="sl-sub">${aiNote}</span>` : ''}`;
         }
         return;
       }
@@ -2734,7 +2901,7 @@
         el.innerHTML = `${tt('gotItResult', { who: pname(result.who - 1), giver: pname(giverIdx), whoPts: result.whoPts || 1, giverPts: result.giverPts || 1 })}${answer}${upNext}`;
       } else if (result && result.type === 'foul') {
         el.classList.add('foul');
-        el.innerHTML = `${tt('foulResult', { who: pname(result.who - 1), giver: pname(giverIdx), whoPts: result.whoPts || 2 })}${answer}${upNext}`;
+        el.innerHTML = `${tt('foulResult', { who: pname(result.who - 1), giver: pname(giverIdx), whoPts: result.whoPts || 2, loss: Math.abs(result.giverPts || -1) })}${answer}${upNext}`;
       } else if (result && result.type === 'time') {
         el.classList.add('foul');
         el.innerHTML = `${tt('timeUpResult')}${answer}${upNext}`;
@@ -2840,6 +3007,9 @@
       renderAll();
       renderPhaseSummary();
     });
+  
+    // AI on/off for this game (default on); the access code comes from step 1 of the home page
+    AI.mountToggle('ai-toggle', 'taboo', () => { aiNote = ''; renderAll(); });
   </script>
 </body>
 </html>

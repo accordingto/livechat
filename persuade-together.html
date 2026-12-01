@@ -138,6 +138,8 @@
   <div class="header">
     <h1>🤝 Persuade Together!</h1>
   </div>
+  <div id="ai-toggle"></div>
+  <div class="ai-note" id="ai-note"></div>
 
   <!-- Scenario card -->
   <div class="scenario-card" id="sc-card">
@@ -179,6 +181,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
   <script src="room.js"></script>
   <script src="next-round.js"></script>
+  <script src="ai.js"></script>
   <script>
     GAME_RENDER.injectCSS();
 
@@ -230,6 +233,8 @@
     let round   = 0;
     let used    = [];
     let rolling = false;
+    // scenes the AI already wrote, per room code (🆕 New Room starts it over)
+    const aiUsed = AI.roomList('persuadeAiUsed.v1');
     let judgeIdx = -1;  // which player was dealt the judge this round
     let voteId   = '';  // the judge's verdict carries this, so an old verdict can't linger
 
@@ -487,16 +492,25 @@
       ct.innerHTML = `<span class="gr-text" id="sc-roll-text">${pt('drawingText')}</span>`;
       ct.classList.add('show');
 
-      let avail = scenarios.map((_, i) => i).filter(i => !used.includes(i));
-      if (!avail.length) { used = []; avail = scenarios.map((_, i) => i); }
-      const fi = avail[Math.floor(Math.random() * avail.length)];
-      used.push(fi);
+      // ask the AI while the slot animation runs; the built-in list is the fallback
+      const aiP = AI.tryAsk('persuade', '/api/persuade-ai', { action: 'scenario', avoid: aiUsed.recent(20) });
 
       GAME_RENDER.drawTick(
         scenarios,
         tick => { document.getElementById('sc-roll-text').textContent = tick.situation; },
-        () => {
-          const sc = scenarios[fi];
+        async () => {
+          document.getElementById('sc-roll-text').textContent = AI.on('persuade') ? AI.t('thinking') : '';
+          const ai = await aiP;
+          AI.setNote('ai-note', ai.note);
+          let sc;
+          if (ai.data) { sc = ai.data; aiUsed.push(sc.situation.slice(0, 120)); }
+          else {
+            let avail = scenarios.map((_, i) => i).filter(i => !used.includes(i));
+            if (!avail.length) { used = []; avail = scenarios.map((_, i) => i); }
+            const fi = avail[Math.floor(Math.random() * avail.length)];
+            used.push(fi);
+            sc = scenarios[fi];
+          }
           renderCard(sc);
           card.classList.remove('rolling');
           card.classList.add('landed');
@@ -524,6 +538,8 @@
     }
     syncStaticText();
     I18N.onChange(syncStaticText);
+    aiUsed.sync(ROOM.code);
+    AI.mountToggle('ai-toggle', 'persuade', () => AI.setNote('ai-note', ''));
     publishIdle();   // after every `let` above — it reads currentScenario
   </script>
 </body>

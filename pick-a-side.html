@@ -225,6 +225,24 @@
     }
     .deck-item .di-num { color: var(--accent-text); font-weight: 800; margin-right: 6px; }
 
+    /* Topic chips: the host picks a category before spinning, and the AI writes the
+       next take about it. Not a secret, so it sits on the shared screen. */
+    .cat-wrap { max-width: 760px; margin: 0 auto 18px; text-align: center; }
+    .cat-label { font-size: .8rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 10px; }
+    .cat-row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+    .cat-btn {
+      background: var(--btn-face); color: var(--text-dim); border: 1.5px solid var(--border-3);
+      border-radius: 999px; padding: 8px 14px; font-size: .9rem; font-weight: 700; cursor: pointer;
+      font-family: inherit; transition: background .15s, border-color .15s, color .15s;
+    }
+    .cat-btn:hover { background: var(--btn-face-hi); }
+    .cat-btn.on { background: #ff7043; border-color: #ff7043; color: var(--btn-ink); }
+    .cat-btn:disabled { opacity: .5; cursor: not-allowed; }
+    .ai-note { max-width: 760px; margin: 0 auto 14px; text-align: center; font-size: .85rem; color: var(--warn-text-soft, #fcd34d); line-height: 1.5; }
+    .ai-note:empty { display: none; }
+    .card .cat-tag { display: block; font-size: .85rem; font-weight: 700; color: var(--text-dim); margin-top: 14px; }
+
+
 
   </style>
 </head>
@@ -239,6 +257,13 @@
     <h1>🔥 Pick a Side!</h1>
   </div>
 
+
+  <div id="ai-toggle"></div>
+  <div class="cat-wrap" id="cat-wrap">
+    <div class="cat-label" data-i18n="hottake.catLabel">🗂️ Pick a topic, then spin</div>
+    <div class="cat-row" id="cat-row"></div>
+  </div>
+  <div class="ai-note" id="ai-note"></div>
 
   <div class="card" id="card">
     <span class="fire-label" data-i18n="hottake.fireLabel">🔥 Pick a Side</span>
@@ -295,6 +320,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
   <script src="room.js"></script>
   <script src="next-round.js"></script>
+  <script src="ai.js"></script>
   <script>
     GAME_RENDER.injectCSS();
     const takes = GAME_DATA.hottake;
@@ -316,12 +342,106 @@
       linksNote:  { zh: '玩家打開自己的卡片連結，針對每個議題投 👍／🤷／👎 —— 上方的統計會把他們的票數和你在這裡點的加總在一起。', en: 'Players open their own card link and vote 👍 / 🤷 / 👎 on each take — the tally above counts their votes together with the ones you tap here.' },
       hideDeckBtn:   { zh: '🙈 收起清單', en: '🙈 Hide the list' },
       browseDeckBtn: { zh: '👁️ 瀏覽全部 {n} 句犀利意見（暴雷 — 分享畫面時請勿開啟）', en: "👁️ Browse all {n} takes (spoilers — don't open while sharing)" },
+      catLabel:     { zh: '🗂️ 先選一個主題，再抽題', en: '🗂️ Pick a topic, then spin' },
+      cat_mixed:    { zh: '🎲 隨機', en: '🎲 Mixed' },
+      cat_food:     { zh: '🍜 食物', en: '🍜 Food' },
+      cat_travel:   { zh: '✈️ 旅行', en: '✈️ Travel' },
+      cat_school:   { zh: '🎒 學校與工作', en: '🎒 School & Work' },
+      cat_tech:     { zh: '📱 科技', en: '📱 Tech' },
+      cat_entertainment: { zh: '🎬 影劇與音樂', en: '🎬 Movies & Music' },
+      cat_daily:    { zh: '🏠 日常生活', en: '🏠 Daily Life' },
+      cat_animals:  { zh: '🐶 動物', en: '🐶 Animals' },
+      cat_sports:   { zh: '⚽ 運動與健康', en: '⚽ Sports & Health' },
+      cat_friends:  { zh: '👫 朋友與家人', en: '👫 Friends & Family' },
+      aiThinking:   { zh: '🤖 AI 正在想題目…', en: '🤖 The AI is writing a take…' },
+      aiNoCode:     { zh: '⚠️ 這台裝置沒有填 AI 密碼，改用內建題庫（不分主題）。到首頁房間設定第 1 步填寫。', en: '⚠️ No AI access code on this device, so the built-in list is used (no topics). Enter it on step 1 of the home page setup.' },
+      aiFallback:   { zh: '⚠️ AI 出題失敗（{err}），這一題改用內建題庫。', en: '⚠️ The AI could not write a take ({err}), so this one is from the built-in list.' },
+      builtinTag:   { zh: '📚 內建題庫', en: '📚 Built-in list' },
     });
     const ht = (key, vars) => {
       let s = typeof I18N !== 'undefined' ? I18N.t('hottake', key) : key;
       if (vars) Object.keys(vars).forEach(k => { s = s.split('{' + k + '}').join(vars[k]); });
       return s;
     };
+
+    /* ── Topics ──
+       The host picks one before spinning; the AI writes the next take about it. The ids
+       match api/hottake-ai.js's CATEGORIES. Saved on this device. */
+    const CATS = ['mixed', 'food', 'travel', 'school', 'tech', 'entertainment', 'daily', 'animals', 'sports', 'friends'];
+    const OPTIONS_KEY = 'pickSideAiOptions.v1';
+    let category = (() => { try { const o = JSON.parse(localStorage.getItem(OPTIONS_KEY)); return CATS.includes(o && o.category) ? o.category : 'mixed'; } catch (_) { return 'mixed'; } })();
+    let takeCat = null;   // the topic of the take on screen (null = built-in list)
+    function setCategory(c) {
+      if (!CATS.includes(c) || rolling) return;
+      category = c;
+      try { localStorage.setItem(OPTIONS_KEY, JSON.stringify({ category })); } catch (_) {}
+      renderCats();
+    }
+    function renderCats() {
+      // topics only steer the AI, so they go away with it
+      document.getElementById('cat-wrap').classList.toggle('hidden', !AI.on('hottake'));
+      const row = document.getElementById('cat-row');
+      row.innerHTML = '';
+      CATS.forEach(c => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'cat-btn' + (c === category ? ' on' : '');
+        b.textContent = ht('cat_' + c);
+        b.disabled = rolling;
+        b.onclick = () => setCategory(c);
+        row.appendChild(b);
+      });
+    }
+
+    /* ── AI ──
+       Same access code as every AI page (entered on step 1 of the home page). Takes the
+       AI already wrote are kept per room code, so a new event (🆕 New Room) starts the
+       list over while a reload keeps it. Any failure falls back to the built-in list. */
+    const AI_CODE_KEY = 'ai-access-code';
+    const AI_USED_KEY = 'pickSideAiUsed.v1';
+    const aiCode = () => { try { return (localStorage.getItem(AI_CODE_KEY) || '').trim(); } catch (_) { return ''; } };
+    let aiUsedRoom = null;
+    let aiUsed = (() => {
+      try { const a = JSON.parse(localStorage.getItem(AI_USED_KEY)); if (a && Array.isArray(a.takes)) { aiUsedRoom = a.room || null; return a.takes; } } catch (_) {}
+      return [];
+    })();
+    function saveAiUsed() {
+      try { localStorage.setItem(AI_USED_KEY, JSON.stringify({ room: (typeof ROOM !== 'undefined' && ROOM.code) || null, takes: aiUsed })); } catch (_) {}
+    }
+    function syncUsedToRoom() {
+      const code = typeof ROOM !== 'undefined' && ROOM.code;
+      if (code && aiUsedRoom !== code) { aiUsed = []; aiUsedRoom = code; saveAiUsed(); }
+    }
+    function setNote(t) { document.getElementById('ai-note').textContent = t || ''; }
+    async function fetchTake() {
+      const builtin = () => { takeCat = null; return takes[Math.floor(Math.random() * takes.length)]; };
+      if (!AI.on('hottake')) { setNote(''); return builtin(); }
+      if (!aiCode()) { setNote(ht('aiNoCode')); return builtin(); }
+      try {
+        let r;
+        try {
+          r = await fetch('/api/hottake-ai', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ code: aiCode(), action: 'take', category, avoid: aiUsed.slice(-40) }) });
+        } catch (_) { throw new Error('offline'); }
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok || !d.take) throw new Error(d.error || ('HTTP ' + r.status));
+        aiUsed.push(d.take); aiUsed = aiUsed.slice(-100); saveAiUsed();
+        takeCat = d.category || category;
+        setNote('');
+        return d.take;
+      } catch (e) {
+        setNote(ht('aiFallback', { err: e.message }));
+        return builtin();
+      }
+    }
+    // the take card plus a small line saying which topic it came from
+    function renderTake(card, text) {
+      GAME_RENDER.hottake(card, text);
+      const tag = document.createElement('span');
+      tag.className = 'cat-tag';
+      tag.textContent = takeCat ? ht('cat_' + takeCat) : ht('builtinTag');
+      card.appendChild(tag);
+    }
 
     let rolling = false;
     let round = 0;
@@ -352,6 +472,9 @@
       onCountChange: () => { updateBars(); nextGate.sync(); },
       onNameChange: () => ROOM.render(),
     });
+    syncUsedToRoom();
+    AI.mountToggle('ai-toggle', 'hottake', () => { setNote(''); renderCats(); });
+    renderCats();
 
     /* The cards spin the next take, the host's Spin button is the backup. A vote
        isn't the end of a round here — the talk after it is the game — so one tap
@@ -395,8 +518,9 @@
       // touched again, so its "🔥 HOT TAKE" label is baked into the DOM in
       // whatever language was active at draw time — redraw it so a language
       // switch mid-round actually takes effect
-      if (currentTake) GAME_RENDER.hottake(document.getElementById('card'), currentTake);
+      if (currentTake) renderTake(document.getElementById('card'), currentTake);
       renderDeckToggleLabel();
+      renderCats();
     });
 
     /* what each player picked this round — only votes carrying the current id count */
@@ -461,14 +585,16 @@
       card.classList.remove('active');
       card.classList.add('rolling');
       triggerRipple();
+      renderCats();   // locked while the AI is writing
 
-      const drawnIdx = Math.floor(Math.random() * takes.length);
-      const chosen   = takes[drawnIdx];
-
-      GAME_RENDER.drawTick(takes, tick => { text.textContent = tick; }, () => {
+      // ask the AI while the slot animation runs; whichever finishes last reveals
+      const chosenP = fetchTake();
+      GAME_RENDER.drawTick(takes, tick => { text.textContent = tick; }, async () => {
+        text.textContent = ht('aiThinking');
+        const chosen = await chosenP;
         card.classList.remove('rolling');
         card.classList.add('active');
-        GAME_RENDER.hottake(card, chosen);
+        renderTake(card, chosen);
         round++;
         currentTake = chosen;
         document.getElementById('roundNum').textContent = round;
@@ -477,6 +603,7 @@
         spinBtn.disabled = false;
         document.getElementById('resetBtn').disabled = false;
         rolling = false;
+        renderCats();
         pushToCards();
       });
     }

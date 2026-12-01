@@ -314,6 +314,8 @@
   <div class="header">
     <h1>🔤 Crack the Word</h1>
   </div>
+  <div id="ai-toggle"></div>
+  <div class="ai-note" id="ai-note"></div>
 
   <div class="fb-warning hidden" id="fb-warning"></div>
 
@@ -343,6 +345,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
   <script src="room.js"></script>
   <script src="crack-word-engine.js"></script>
+  <script src="ai.js"></script>
   <script>
     I18N.registerDict('crack', {
       roundLabel: { zh: 'Round', en: 'Round' },
@@ -659,11 +662,26 @@
       sync();
     }
 
-    function requestTier(seat, id, t) {
+    /* With the AI switch on, the word (or phrase) for the chosen length comes from
+       /api/crackword-ai — the endpoint checks the letter counts itself; any failure
+       falls back to the built-in deck. Words the AI gave are kept per room code. */
+    const aiUsedWords = AI.roomList('crackWordAiUsed.v1');
+    let aiBusy = false;
+    async function requestTier(seat, id, t) {
       if (state !== 'choosing' || seat !== chooserSeat || id !== chooseId) return;
-      if (!ALL_TIERS.includes(t)) return;
-      const idx = pickWordIndex(t);
-      const card = deckFor(t)[idx];
+      if (!ALL_TIERS.includes(t) || aiBusy) return;
+      let card = null;
+      if (AI.on('crackword')) {
+        aiBusy = true;
+        AI.setNote('ai-note', AI.t('thinking'));
+        const r = await AI.tryAsk('crackword', '/api/crackword-ai', { action: 'word', tier: t, avoid: aiUsedWords.recent(80) });
+        aiBusy = false;
+        AI.setNote('ai-note', r.note);
+        // the chooser left, the room reset or someone else took over while we waited
+        if (state !== 'choosing' || seat !== chooserSeat || id !== chooseId) return;
+        if (r.data && r.data.word) { card = r.data; aiUsedWords.push(r.data.word); }
+      }
+      if (!card) card = deckFor(t)[pickWordIndex(t)];
       word = card.word;
       tier = t;
       // consonants are only ever dealt to seats currently in the game — an
@@ -1295,6 +1313,8 @@
         ${endRow}`;
     }
 
+    aiUsedWords.sync(ROOM.code);
+    AI.mountToggle('ai-toggle', 'crackword', () => AI.setNote('ai-note', ''));
     I18N.onChange(renderAll);
   </script>
 </body>

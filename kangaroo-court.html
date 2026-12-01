@@ -355,6 +355,8 @@
   <div class="header">
     <h1>⚖️ Kangaroo Court</h1>
   </div>
+  <div id="ai-toggle"></div>
+  <div class="ai-note" id="ai-note"></div>
 
   <div class="fb-warning hidden" id="fb-warning">
     <span data-i18n="kangaroo.fbWarningPre">⚠️ This game needs the player cards: the jury's vote is secret and has to reach this screen without anyone reading it out loud. Open </span><code>firebase-config.js</code><span data-i18n="kangaroo.fbWarningPost"> and follow the setup steps at the top of that file.</span>
@@ -426,6 +428,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
   <script src="room.js"></script>
   <script src="next-round.js"></script>
+  <script src="ai.js"></script>
   <script>
     const kt = (key, vars) => {
       let s = I18N.t('kangaroo', key);
@@ -535,6 +538,36 @@
     // both sides' testimony this case, kept past their own phase so the witness
     // log can show everyone what was said, in the order it happened
     let caseWitnesses = { prosecution: null, defense: null }; // side -> { card, jurorIdx }
+
+    /* ── AI ── with the switch on, each new case (and the host's reroll) asks the AI
+       for a charge first, then — in the background — one witness for each side that
+       fits that charge, so the witness phases never wait. Anything that fails falls
+       back to the built-in charge / witness deck. Kept per room code. */
+    const aiUsedCharges = AI.roomList('kangarooAiCharges.v1');
+    const aiUsedWitnesses = AI.roomList('kangarooAiWitnesses.v1');
+    let aiBusy = false;                                  // a charge request is in flight
+    let aiWitness = { prosecution: null, defense: null }; // prefetched cards for this case
+    async function aiCharge() {
+      if (!AI.on('kangaroo')) { AI.setNote('ai-note', ''); return null; }
+      AI.setNote('ai-note', AI.t('thinking'));
+      const r = await AI.tryAsk('kangaroo', '/api/kangaroo-ai', { action: 'charge', avoid: aiUsedCharges.recent(30) });
+      AI.setNote('ai-note', r.note);
+      if (r.data) aiUsedCharges.push(r.data.charge);
+      return r.data;
+    }
+    function prefetchWitnesses() {
+      aiWitness = { prosecution: null, defense: null };
+      if (!AI.on('kangaroo') || !charge) return;
+      const forCase = caseNum, forCharge = charge.charge;
+      ['prosecution', 'defense'].forEach(side => {
+        AI.tryAsk('kangaroo', '/api/kangaroo-ai', { action: 'witness', side, charge: forCharge, avoid: aiUsedWitnesses.recent(30) })
+          .then(r => {
+            if (!r.data || caseNum !== forCase || !charge || charge.charge !== forCharge) return;
+            aiWitness[side] = r.data;
+            aiUsedWitnesses.push(r.data.name);
+          });
+      });
+    }
 
     function genId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
     function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c])); }
@@ -752,10 +785,13 @@
     /* ── Round flow ──
        idle/reveal → prevote (new case) → prosecution → prosecution-witness →
        defense → defense-witness → cross → finalvote → reveal → (repeat) */
-    function dealNewCase() {
-      if (!ROOM.enabled || !countOK()) return;
+    async function dealNewCase() {
+      if (!ROOM.enabled || !countOK() || aiBusy) return;
+      aiBusy = true;
+      const ai = await aiCharge();
+      aiBusy = false;
       dealRoles();
-      charge = pickCharge(null);
+      charge = ai || pickCharge(null);
       caseNum++;
       phase = 'prevote';
       prevoteId = genId();
@@ -764,6 +800,7 @@
       currentWitness = null;
       witnessThisCase = [];
       caseWitnesses = { prosecution: null, defense: null };
+      prefetchWitnesses();
       newStep();
       nextGate.open();   // offered again only once this case reaches its verdict
       ROOM.publish(i => payloadFor(i)); // full reset — wipes last case's votes
@@ -772,9 +809,15 @@
 
     /* lets the host reroll a charge that isn't landing, without redealing roles or
        disturbing any pre-vote already cast — only available before arguments start */
-    function changeCharge() {
-      if (!ROOM.enabled || phase !== 'prevote' || !charge) return;
-      charge = pickCharge(charge);
+    async function changeCharge() {
+      if (!ROOM.enabled || phase !== 'prevote' || !charge || aiBusy) return;
+      const forCase = caseNum;
+      aiBusy = true;
+      const ai = await aiCharge();
+      aiBusy = false;
+      if (caseNum !== forCase || phase !== 'prevote') return;
+      charge = ai || pickCharge(charge);
+      prefetchWitnesses();
       pushState();
       renderAll();
     }
@@ -790,7 +833,7 @@
        which card they get, and files it into the case's witness log */
     function startWitnessPhase(next, side) {
       const jurorIdx = pickWitnessJuror();
-      const card = pickWitnessCard();
+      const card = aiWitness[side] || pickWitnessCard();
       currentWitness = { card, jurorIdx, side };
       caseWitnesses[side] = { card, jurorIdx };
       startPhase(next);
@@ -1139,6 +1182,9 @@
 
     I18N.onChange(() => { renderJudgeToggle(); renderAll(); buildBrowser(); });
 
+    aiUsedCharges.sync(ROOM.code);
+    aiUsedWitnesses.sync(ROOM.code);
+    AI.mountToggle('ai-toggle', 'kangaroo', () => AI.setNote('ai-note', ''));
     renderAll();
     // nothing dealt yet: the cards carry only "draw the first charge", so the trial
     // can open from any phone — the same way the other card-driven games start

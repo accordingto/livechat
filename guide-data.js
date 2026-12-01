@@ -578,8 +578,8 @@ GAME_GUIDES.tabooAi = (() => {
       en: 'Each round the AI suggests 3 English words; the clue giver picks one and the AI writes its forbidden words. They go only to the clue giver and the referee — the answer never reaches the shared screen.' },
   ];
   how.steps = [
-    { zh: '在 ⚙️ 設定裡填 AI 存取碼，並勾要用的難度。沒填或 AI 失敗時，會自動改用內建題庫。',
-      en: 'Enter the AI access code in ⚙️ settings and tick the difficulties you want. Without it, or if the AI fails, the built-in deck is used.' },
+    { zh: '在 ⚙️ 設定裡勾要用的難度。畫面上方的「🤖 AI 出題」開關預設是開的；關掉、沒填 AI 密碼（首頁房間設定第 1 步）或 AI 失敗時，3 個字改從內建題庫抽。',
+      en: 'Tick the difficulties you want in ⚙️ settings. The "🤖 AI questions" switch at the top is on by default; with it off, without an AI access code (step 1 of the home page setup), or if the AI fails, the 3 words come from the built-in deck.' },
     { zh: `兩輪之間每個人的卡片上都有 ${B('is-accent', '🎬 發下一個題目')}，誰先按都可以。描述者的卡片會出現 3 個字讓他挑，挑完 AI 產生禁字，倒數就開始。`,
       en: `Between rounds every card carries ${B('is-accent', '🎬 Deal the next word')}, and whoever taps first deals. The clue giver's card then shows 3 words to choose from; once picked, the AI writes the forbidden words and the clock starts.` },
     how.steps[2],
@@ -619,8 +619,8 @@ GAME_GUIDES.hottakeAi = (() => {
     en: 'Pick a topic and the AI writes a bold opinion about it; everyone picks a side, then defends it.',
   };
   how.steps.unshift({
-    zh: '抽題前，在畫面上方的主題列點一個主題（食物、旅行、學校與工作…，或 🎲 隨機）。主題可以每一題換；AI 密碼在首頁房間設定第 1 步填，沒填或 AI 失敗時改用內建題庫。',
-    en: 'Before spinning, tap a topic in the row at the top (Food, Travel, School & Work… or 🎲 Mixed). You can change it before any spin. The AI access code goes on step 1 of the home page setup; without it, or if the AI fails, the built-in list is used.',
+    zh: '抽題前，在畫面上方的主題列（AI 開關打開時才會出現）點一個主題（食物、旅行、學校與工作…，或 🎲 隨機）。主題可以每一題換；AI 密碼在首頁房間設定第 1 步填；畫面上方的「🤖 AI 出題」開關關掉、沒填密碼或 AI 失敗時改用內建題庫。',
+    en: 'Before spinning, tap a topic in the row at the top (Food, Travel, School & Work… or 🎲 Mixed). You can change it before any spin. The AI access code goes on step 1 of the home page setup; with the "🤖 AI questions" switch at the top off, without the code, or if the AI fails, the built-in list is used.',
   });
   tips.tips.unshift({
     zh: '看大家的興趣挑主題：聊得起來的主題比難的題目更重要。同一場出過的題目不會再出現，按「🆕 新房間」開新的一場才會重來。',
@@ -639,8 +639,8 @@ GAME_GUIDES.conquestAi = (() => {
     en: 'The same board game, with every truth and dare written fresh by the AI.',
   };
   if (how) how.steps.unshift({
-    zh: '題目難度一樣在設定畫面勾選（簡單／中等／困難，可複選）；每次喊 TRUTH 或 DARE，AI 就從勾起來的難度裡挑一個，寫一題新的。AI 密碼在首頁房間設定第 1 步填，沒填或 AI 失敗時改用內建題庫。',
-    en: 'Tick the difficulties on the setup screen as usual (easy / medium / hard, any mix). Each TRUTH or DARE call, the AI picks one of the ticked levels and writes a new one. The AI access code goes on step 1 of the home page setup; without it, or if the AI fails, the built-in decks are used.',
+    zh: '題目難度一樣在設定畫面勾選（簡單／中等／困難，可複選）；每次喊 TRUTH 或 DARE，AI 就從勾起來的難度裡挑一個，寫一題新的。AI 密碼在首頁房間設定第 1 步填；畫面上方的「🤖 AI 出題」開關關掉、沒填密碼或 AI 失敗時改用內建題庫。',
+    en: 'Tick the difficulties on the setup screen as usual (easy / medium / hard, any mix). Each TRUTH or DARE call, the AI picks one of the ticked levels and writes a new one. The AI access code goes on step 1 of the home page setup; with the "🤖 AI questions" switch at the top off, without the code, or if the AI fails, the built-in decks are used.',
   });
   if (tips) tips.tips.unshift({
     zh: 'AI 偶爾會寫出不適合的題目——按「🔄 換一題」就好，換題沒有次數限制。同一場出過的題目不會再出現，按「🆕 新房間」開新的一場才會重來。',
@@ -659,8 +659,8 @@ GAME_GUIDES.sophiesAi = (() => {
     en: 'Pick a topic and the AI writes a dilemma about it; everyone picks A, B, or their own answer.',
   };
   if (how) how.steps.unshift({
-    zh: '抽情境前，在畫面上方的主題列點一個主題（工作、學校、朋友、家人…，或 🎲 隨機）。每一題之前都可以換；AI 密碼在首頁房間設定第 1 步填，沒填或 AI 失敗時改用內建題庫。',
-    en: 'Before drawing, tap a topic in the row at the top (Work, School, Friends, Family… or 🎲 Mixed). You can change it before any draw. The AI access code goes on step 1 of the home page setup; without it, or if the AI fails, the built-in list is used.',
+    zh: '抽情境前，在畫面上方的主題列（AI 開關打開時才會出現）點一個主題（工作、學校、朋友、家人…，或 🎲 隨機）。每一題之前都可以換；AI 密碼在首頁房間設定第 1 步填；畫面上方的「🤖 AI 出題」開關關掉、沒填密碼或 AI 失敗時改用內建題庫。',
+    en: 'Before drawing, tap a topic in the row at the top (Work, School, Friends, Family… or 🎲 Mixed). You can change it before any draw. The AI access code goes on step 1 of the home page setup; with the "🤖 AI questions" switch at the top off, without the code, or if the AI fails, the built-in list is used.',
   });
   if (tips) tips.tips.unshift({
     zh: 'AI 寫的情境都是日常小兩難，不會碰生死、暴力、疾病、政治或宗教。同一場出過的情境不會再出現，按「🆕 新房間」開新的一場才會重來。',
@@ -669,3 +669,29 @@ GAME_GUIDES.sophiesAi = (() => {
   return g;
 })();
 
+
+/* ══════════ One page per game ══════════
+   Every game has its AI built in now (the "🤖 AI questions" switch on the host
+   screen, default on — see ai.js), so the AI-flavoured guides above become the
+   games' own guides, and the games that never had a separate AI page get one tip
+   about the switch. */
+['taboo', 'hottake', 'conquest', 'sophies'].forEach(k => {
+  GAME_GUIDES[k] = GAME_GUIDES[k + 'Ai'];
+  delete GAME_GUIDES[k + 'Ai'];
+});
+{
+  const AI_TIP = {
+    persuade: { zh: '畫面上方的「🤖 AI 出題」開關預設是開的：每次抽場景都由 AI 寫一個新的，關掉、沒填 AI 密碼（首頁房間設定第 1 步）或 AI 失敗時改用內建題庫。',
+                en: 'The "🤖 AI questions" switch at the top is on by default: the AI writes a fresh scene every draw. With it off, without an AI access code (step 1 of the home page setup), or if the AI fails, the built-in list is used.' },
+    scene:    { zh: '畫面上方的「🤖 AI 出題」開關預設是開的：每次抽場景 AI 都會寫一個新場景與 6 個角色，關掉、沒填 AI 密碼或 AI 失敗時改用內建題庫。',
+                en: 'The "🤖 AI questions" switch at the top is on by default: the AI writes a fresh scene with 6 roles every draw. With it off, without an AI access code, or if the AI fails, the built-in list is used.' },
+    kangaroo: { zh: '畫面上方的「🤖 AI 出題」開關預設是開的：每個案件的罪名、以及雙方證人都由 AI 依這條罪名現場寫，關掉、沒填 AI 密碼或 AI 失敗時改用內建題庫。',
+                en: 'The "🤖 AI questions" switch at the top is on by default: the AI writes each charge and a witness for each side that fits it. With it off, without an AI access code, or if the AI fails, the built-in lists are used.' },
+    crack:    { zh: '畫面上方的「🤖 AI 出題」開關預設是開的：選好長度之後由 AI 挑一個符合長度的單字或片語，關掉、沒填 AI 密碼或 AI 失敗時改用內建題庫。',
+                en: 'The "🤖 AI questions" switch at the top is on by default: once a length is picked, the AI chooses a word or phrase of that length. With it off, without an AI access code, or if the AI fails, the built-in deck is used.' },
+  };
+  Object.keys(AI_TIP).forEach(k => {
+    const tips = GAME_GUIDES[k] && GAME_GUIDES[k].sections.find(x => x.tips);
+    if (tips) tips.tips.unshift(AI_TIP[k]);
+  });
+}

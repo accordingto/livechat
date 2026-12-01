@@ -215,6 +215,8 @@
   <div class="header">
     <h1>🎭 You're In The Scene</h1>
   </div>
+  <div id="ai-toggle"></div>
+  <div class="ai-note" id="ai-note"></div>
 
   <div class="scene-card" id="scene-card" data-emoji="🎭">
 
@@ -254,6 +256,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
   <script src="room.js"></script>
   <script src="next-round.js"></script>
+  <script src="ai.js"></script>
   <script>
     I18N.registerDict('scene', {
       roundLabel: { zh: '回合', en: 'Round' },
@@ -282,6 +285,8 @@
     let round   = 0;
     let used    = [];
     let rolling = false;
+    // scenes the AI already wrote, per room code (🆕 New Room starts it over)
+    const aiUsed = AI.roomList('sceneAiUsed.v1');
     let currentScene = null;
     let currentPlayers = 0;
     let roleOf = []; // roleOf[playerIndex] = which role that player was dealt
@@ -584,18 +589,31 @@
       ct.innerHTML = `<div class="sc-roll-text" id="roll-text">${st('rollingText')}</div>`;
       ct.classList.add('show');
 
-      let avail = scenarios.map((_,i) => i).filter(i => !used.includes(i));
-      if (!avail.length) { used = []; avail = scenarios.map((_,i) => i); }
-      const fi = avail[Math.floor(Math.random() * avail.length)];
-      used.push(fi);
+      // ask the AI while the slot animation runs; the built-in list is the fallback
+      let ai = null;
+      const aiP = AI.tryAsk('scene', '/api/scene-ai', { action: 'scene', avoid: aiUsed.recent(30) }).then(r => { ai = r; });
 
       let n = 0, count = 22;
       const iv = setInterval(() => {
-        const rnd = scenarios[Math.floor(Math.random() * scenarios.length)];
-        document.getElementById('roll-text').textContent = rnd.emoji + ' ' + rnd.title;
-        if (++n >= count) {
+        if (n >= count) {   // animation over, still waiting on the AI
+          document.getElementById('roll-text').textContent = AI.t('thinking');
+          if (!ai) return;
+        } else {
+          const rnd = scenarios[Math.floor(Math.random() * scenarios.length)];
+          document.getElementById('roll-text').textContent = rnd.emoji + ' ' + rnd.title;
+        }
+        if (++n >= count && ai) {
           clearInterval(iv);
-          const sc = scenarios[fi];
+          AI.setNote('ai-note', ai.note);
+          let sc;
+          if (ai.data) { sc = ai.data; aiUsed.push(sc.title); }
+          else {
+            let avail = scenarios.map((_,i) => i).filter(i => !used.includes(i));
+            if (!avail.length) { used = []; avail = scenarios.map((_,i) => i); }
+            const fi = avail[Math.floor(Math.random() * avail.length)];
+            used.push(fi);
+            sc = scenarios[fi];
+          }
           card.setAttribute('data-emoji', sc.emoji);
           ct.classList.remove('show');
           ct.innerHTML = '';
@@ -642,6 +660,8 @@
     }
     refreshSceneI18n();
     I18N.onChange(refreshSceneI18n);
+    aiUsed.sync(ROOM.code);
+    AI.mountToggle('ai-toggle', 'scene', () => AI.setNote('ai-note', ''));
     publishIdle();
   </script>
 </body>

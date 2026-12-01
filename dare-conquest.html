@@ -633,6 +633,7 @@
       background: var(--surface); border: 1.5px solid var(--border); border-radius: 12px;
       padding: 12px 16px;
     }
+    .ai-note { font-size: .82rem; line-height: 1.5; color: var(--warn-text-soft, #fcd34d); text-align: center; max-width: 520px; }
     .prompt-item .pi-cat {
       font-size: .8rem; font-weight: 800; letter-spacing: .5px; text-transform: uppercase;
       color: var(--ok-text); margin-bottom: 5px;
@@ -673,6 +674,7 @@
   <div class="header">
     <h1>🏰 Dare Conquest</h1>
   </div>
+  <div id="ai-toggle"></div>
 
   <!-- ── Setup ──
        Player count and links are set up once on index.html now — this screen
@@ -782,11 +784,15 @@
   <script src="qrcode.js"></script>
   <!-- Firebase is optional here: it only powers the audience vote. If it fails to load,
        every check below falls back to "voting off" and the board game still works offline. -->
+  <script src="ai.js"></script>
   <script src="firebase-config.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
   <script>
     I18N.registerDict('conquest', {
+      aiThinking: { zh: '🤖 AI 正在出題…', en: '🤖 The AI is writing your challenge…' },
+      aiNoCode: { zh: '⚠️ 這台裝置沒有填 AI 密碼，題目改用內建題庫。到首頁房間設定第 1 步填寫。', en: '⚠️ No AI access code on this device, so challenges come from the built-in decks. Enter it on step 1 of the home page setup.' },
+      aiFallback: { zh: '⚠️ AI 出題失敗（{err}），這一題改用內建題庫。', en: '⚠️ The AI could not write this challenge ({err}), so it is from the built-in deck.' },
       roundLabel: { zh: '回合', en: 'Round' },
       startGameBtn: { zh: '🎲 開始遊戲', en: '🎲 Start Game' },
       rulesNote: {
@@ -2030,10 +2036,40 @@
       drawChallengePrompt(mode);
     }
 
-    // draws one unused prompt of the chosen type and shows it; the deck reshuffles
-    // once every prompt of that type has been used
-    function drawChallengePrompt(mode) {
-      const isTruth = mode === 'truth';
+    /* ── AI challenges ──
+       Each TRUTH / DARE call asks /api/conquest-ai for a fresh one, at one of the ticked
+       difficulties picked at random. Same access code as every AI page (step 1 of the home
+       page setup). Challenges the AI already wrote are kept per room code, so a new event
+       (🆕 New Room) starts over while a reload keeps them. Any failure — no code, wrong
+       code, Groq down — falls back to the built-in decks for that one draw. */
+    const AI_USED_KEY = 'dareConquestAiUsed.v1';
+    const aiCode = () => AI.code();
+    AI.mountToggle('ai-toggle', 'conquest', () => { aiNote = ''; });
+    let aiUsed = (() => {
+      try {
+        const a = JSON.parse(localStorage.getItem(AI_USED_KEY));
+        if (a && Array.isArray(a.items) && a.room === sessionCode) return a.items;
+      } catch (_) {}
+      return [];
+    })();
+    function rememberAi(text) {
+      aiUsed.push(text); aiUsed = aiUsed.slice(-120);
+      try { localStorage.setItem(AI_USED_KEY, JSON.stringify({ room: sessionCode, items: aiUsed })); } catch (_) {}
+    }
+    let drawSeq = 0;   // a newer draw (or a swap) makes an older, still-pending AI answer stale
+    let aiNote = '';
+
+    function showThinking(isTruth) {
+      const panel = document.getElementById('dare-panel');
+      panel.classList.remove('hidden', 'defense', 'truth', 'active', 'choice', 'diceoff', 'corner-start', 'corner-bonus', 'corner-lucky', 'corner-gift');
+      panel.classList.add(isTruth ? 'truth' : 'active');
+      document.getElementById('center-content').outerHTML = `
+        <div id="center-content" style="display:flex;flex-direction:column;align-items:center;gap:16px;width:100%;padding:24px 0;">
+          <div class="q-text">${ct('aiThinking')}</div>
+        </div>`;
+    }
+
+    function drawBuiltinPrompt(isTruth) {
       const deck = isTruth ? truthDeck() : dareDeck();
       let used = isTruth ? usedTruths : usedPrompts;
       if (used.length >= deck.length) {
@@ -2043,7 +2079,42 @@
       const avail = deck.map((_, i) => i).filter(i => !used.includes(i));
       const idx = avail[Math.floor(Math.random() * avail.length)];
       used.push(idx);
-      renderDareContent(deck[idx], isTruth);
+      return deck[idx];
+    }
+
+    // shows an AI-written truth or dare for the chosen type, or a built-in one if the AI
+    // can't. The note under the challenge says why when it fell back.
+    async function drawChallengePrompt(mode) {
+      const isTruth = mode === 'truth';
+      const seq = ++drawSeq;
+      let prompt = null;
+      if (!AI.on('conquest')) aiNote = '';   // AI switched off: built-in decks, no warning
+      else if (!aiCode()) aiNote = ct('aiNoCode');
+      else {
+        showThinking(isTruth);
+        const level = difficulties[Math.floor(Math.random() * difficulties.length)] || 'easy';
+        try {
+          let r;
+          try {
+            r = await fetch('/api/conquest-ai', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ code: aiCode(), action: 'prompt', kind: mode, level, avoid: aiUsed.slice(-40) }) });
+          } catch (_) { throw new Error('offline'); }
+          const d = await r.json().catch(() => ({}));
+          if (!r.ok || !d.text) throw new Error(d.error || ('HTTP ' + r.status));
+          prompt = { cat: d.cat, text: d.text, seconds: 45 };
+          rememberAi(d.text);
+          aiNote = '';
+        } catch (e) {
+          aiNote = ct('aiFallback', { err: e.message });
+        }
+        // the challenge was judged, swapped or the turn moved on while we waited
+        if (seq !== drawSeq || !awaitingJudgement || currentChallengeMode !== mode) return;
+      }
+      renderDareContent(prompt || drawBuiltinPrompt(isTruth), isTruth);
+      if (aiNote) {
+        const cc = document.getElementById('center-content');
+        if (cc) cc.insertAdjacentHTML('beforeend', `<div class="ai-note">${aiNote}</div>`);
+      }
     }
 
     // "New Question" — clicking the corner button only opens a confirmation first, so a
