@@ -32,7 +32,6 @@
       offHint: { zh: '只用內建題庫，不呼叫 AI。', en: 'Built-in deck only — the AI is not called.' },
       noCode:  { zh: '⚠️ 這台裝置沒有填 AI 密碼，改用內建題庫。到首頁房間設定第 1 步填寫。', en: '⚠️ No AI access code on this device, so the built-in deck is used. Enter it on step 1 of the home page setup.' },
       failed:  { zh: '⚠️ AI 出題失敗（{err}），這一題改用內建題庫。', en: '⚠️ The AI could not write this one ({err}), so it is from the built-in deck.' },
-      builtin: { zh: '📚 內建題庫', en: '📚 Built-in deck' },
       thinking:{ zh: '🤖 AI 正在出題…', en: '🤖 The AI is writing…' },
     });
   }
@@ -109,7 +108,7 @@
       .ai-note { max-width: 760px; margin: 0 auto 14px; text-align: center; font-size: .85rem; color: var(--warn-text-soft, #fcd34d); line-height: 1.5; }
       .ai-note:empty { display: none; }
     `;
-    document.head.appendChild(s);
+    document.head.insertBefore(s, document.head.firstChild);   // pages' own rules win
   }
 
   // Draws the switch into the element with this id. onChange(isOn) runs after a flip.

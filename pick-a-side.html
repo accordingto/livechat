@@ -238,8 +238,6 @@
     .cat-btn:hover { background: var(--btn-face-hi); }
     .cat-btn.on { background: #ff7043; border-color: #ff7043; color: var(--btn-ink); }
     .cat-btn:disabled { opacity: .5; cursor: not-allowed; }
-    .ai-note { max-width: 760px; margin: 0 auto 14px; text-align: center; font-size: .85rem; color: var(--warn-text-soft, #fcd34d); line-height: 1.5; }
-    .ai-note:empty { display: none; }
     .card .cat-tag { display: block; font-size: .85rem; font-weight: 700; color: var(--text-dim); margin-top: 14px; }
 
 
@@ -354,8 +352,6 @@
       cat_sports:   { zh: '⚽ 運動與健康', en: '⚽ Sports & Health' },
       cat_friends:  { zh: '👫 朋友與家人', en: '👫 Friends & Family' },
       aiThinking:   { zh: '🤖 AI 正在想題目…', en: '🤖 The AI is writing a take…' },
-      aiNoCode:     { zh: '⚠️ 這台裝置沒有填 AI 密碼，改用內建題庫（不分主題）。到首頁房間設定第 1 步填寫。', en: '⚠️ No AI access code on this device, so the built-in list is used (no topics). Enter it on step 1 of the home page setup.' },
-      aiFallback:   { zh: '⚠️ AI 出題失敗（{err}），這一題改用內建題庫。', en: '⚠️ The AI could not write a take ({err}), so this one is from the built-in list.' },
       builtinTag:   { zh: '📚 內建題庫', en: '📚 Built-in list' },
     });
     const ht = (key, vars) => {
@@ -397,42 +393,19 @@
        Same access code as every AI page (entered on step 1 of the home page). Takes the
        AI already wrote are kept per room code, so a new event (🆕 New Room) starts the
        list over while a reload keeps it. Any failure falls back to the built-in list. */
-    const AI_CODE_KEY = 'ai-access-code';
-    const AI_USED_KEY = 'pickSideAiUsed.v1';
-    const aiCode = () => { try { return (localStorage.getItem(AI_CODE_KEY) || '').trim(); } catch (_) { return ''; } };
-    let aiUsedRoom = null;
-    let aiUsed = (() => {
-      try { const a = JSON.parse(localStorage.getItem(AI_USED_KEY)); if (a && Array.isArray(a.takes)) { aiUsedRoom = a.room || null; return a.takes; } } catch (_) {}
-      return [];
-    })();
-    function saveAiUsed() {
-      try { localStorage.setItem(AI_USED_KEY, JSON.stringify({ room: (typeof ROOM !== 'undefined' && ROOM.code) || null, takes: aiUsed })); } catch (_) {}
-    }
-    function syncUsedToRoom() {
-      const code = typeof ROOM !== 'undefined' && ROOM.code;
-      if (code && aiUsedRoom !== code) { aiUsed = []; aiUsedRoom = code; saveAiUsed(); }
-    }
-    function setNote(t) { document.getElementById('ai-note').textContent = t || ''; }
+    const aiUsed = AI.roomList('pickSideAiUsed.v1', 'takes');
+    const setNote = t => AI.setNote('ai-note', t);
     async function fetchTake() {
-      const builtin = () => { takeCat = null; return takes[Math.floor(Math.random() * takes.length)]; };
-      if (!AI.on('hottake')) { setNote(''); return builtin(); }
-      if (!aiCode()) { setNote(ht('aiNoCode')); return builtin(); }
-      try {
-        let r;
-        try {
-          r = await fetch('/api/hottake-ai', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ code: aiCode(), action: 'take', category, avoid: aiUsed.slice(-40) }) });
-        } catch (_) { throw new Error('offline'); }
-        const d = await r.json().catch(() => ({}));
-        if (!r.ok || !d.take) throw new Error(d.error || ('HTTP ' + r.status));
-        aiUsed.push(d.take); aiUsed = aiUsed.slice(-100); saveAiUsed();
-        takeCat = d.category || category;
+      const r = await AI.tryAsk('hottake', '/api/hottake-ai', { action: 'take', category, avoid: aiUsed.recent(40) });
+      if (r.data && r.data.take) {
+        aiUsed.push(r.data.take);
+        takeCat = r.data.category || category;
         setNote('');
-        return d.take;
-      } catch (e) {
-        setNote(ht('aiFallback', { err: e.message }));
-        return builtin();
+        return r.data.take;
       }
+      setNote(r.note);
+      takeCat = null;
+      return takes[Math.floor(Math.random() * takes.length)];
     }
     // the take card plus a small line saying which topic it came from
     function renderTake(card, text) {
@@ -472,7 +445,7 @@
       onCountChange: () => { updateBars(); nextGate.sync(); },
       onNameChange: () => ROOM.render(),
     });
-    syncUsedToRoom();
+    aiUsed.sync(ROOM.code);
     AI.mountToggle('ai-toggle', 'hottake', () => { setNote(''); renderCats(); });
     renderCats();
 

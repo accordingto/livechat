@@ -94,15 +94,6 @@
       white-space: nowrap;
     }
 
-    .hero-sub {
-      font-size: .82rem;
-      color: var(--text-dim);
-      font-family: 'Courier New', monospace;
-      letter-spacing: 1.5px;
-      text-transform: uppercase;
-      white-space: nowrap;
-    }
-
     /* ── Divider ── */
     .divider {
       height: 1px;
@@ -167,7 +158,6 @@
     .card-orange { --accent:#ff7043; --accent-rgb:255,112,67;  background: linear-gradient(110deg, rgba(255,112,67,.2) 0%, var(--surface) 50%); }
     .card-cyan   { --accent:#06b6d4; --accent-rgb:6,182,212;   background: linear-gradient(110deg, rgba(6,182,212,.2)  0%, var(--surface) 50%); }
     .card-green  { --accent:#22c55e; --accent-rgb:34,197,94;   background: linear-gradient(110deg, rgba(34,197,94,.2)  0%, var(--surface) 50%); }
-    .card-amber  { --accent:#f59e0b; --accent-rgb:245,158,11;  background: linear-gradient(110deg, rgba(245,158,11,.2) 0%, var(--surface) 50%); }
     .card-purple { --accent:#a78bfa; --accent-rgb:167,139,250; background: linear-gradient(110deg, rgba(167,139,250,.2) 0%, var(--surface) 50%); }
     .card-pink    { --accent:#ec4899; --accent-rgb:236,72,153;  background: linear-gradient(110deg, rgba(236,72,153,.2)  0%, var(--surface) 50%); }
     .card-indigo  { --accent:#6366f1; --accent-rgb:99,102,241; background: linear-gradient(110deg, rgba(99,102,241,.2)  0%, var(--surface) 50%); }
@@ -266,25 +256,6 @@
       font-size: 12px;
       color: var(--text-muted);
       text-align: center;
-    }
-
-    /* ── Coming Soon card ── */
-    .game-card.coming-soon {
-      pointer-events: none;
-      cursor: default;
-      opacity: .45;
-      filter: grayscale(.6);
-    }
-    .game-card.coming-soon .card-arrow { display: none; }
-    .coming-soon-badge {
-      background: rgba(255,255,255,.1);
-      border: 1px solid rgba(255,255,255,.18);
-      border-radius: 999px;
-      padding: 3px 12px;
-      font-size: .78rem;
-      letter-spacing: 1px;
-      text-transform: uppercase;
-      color: var(--text-dim);
     }
 
     .hidden { display: none !important; }
@@ -542,7 +513,6 @@
       }
       .card-arrow { width: 36px; font-size: 1rem; }
       .game-card { min-height: 100px; }
-      a.back, .round-badge { font-size: 15px; min-height: 44px; display: flex; align-items: center; }
     }
 
 

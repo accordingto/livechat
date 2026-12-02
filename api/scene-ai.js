@@ -4,6 +4,7 @@
 // The host page falls back to the built-in list whenever this fails.
 const { askJson, errorMessage } = require('./_groq');
 const { guard, readBody } = require('./_guard');
+const { cleanText, key, words, avoidList } = require('./_text');
 
 const LETTERS = ['a', 'b', 'c', 'd', 'e', 'f'];
 
@@ -18,8 +19,6 @@ const SYSTEM = [
   'Reply with JSON only: {"cat":"...","emoji":"...","title":"...","situation":"...","roles":[{"label":"...","hint":"..."}, … 6 items]}',
 ].join(' ');
 
-const clean = (s, max) => String(s || '').replace(/[<>{}]/g, '').replace(/\s+/g, ' ').trim().slice(0, max);
-const key = s => String(s).toLowerCase().replace(/[^a-z0-9 ]/g, '').replace(/\s+/g, ' ').trim();
 
 module.exports = async function handler(req, res) {
   const body = readBody(req);
@@ -27,19 +26,19 @@ module.exports = async function handler(req, res) {
   if (blocked) return res.status(blocked.status).json({ error: blocked.error });
   try {
     if (body.action === 'scene') {
-      const avoid = (Array.isArray(body.avoid) ? body.avoid : []).map(a => clean(a, 80)).filter(Boolean).slice(-30);
+      const avoid = avoidList(body, 30, 80);
       const out = (await askJson(SYSTEM, { avoid }, 900)) || {};
-      const title = clean(out.title, 60);
-      const situation = clean(out.situation, 260);
+      const title = cleanText(out.title, 60);
+      const situation = cleanText(out.situation, 260);
       const roles = (Array.isArray(out.roles) ? out.roles : [])
-        .map(r => ({ label: clean(r && r.label, 40), hint: clean(r && r.hint, 180) }))
+        .map(r => ({ label: cleanText(r && r.label, 40), hint: cleanText(r && r.hint, 180) }))
         .filter(r => r.label && r.hint);
       const labels = new Set(roles.map(r => key(r.label)));
       if (!title || !situation || roles.length < 6 || labels.size < 6) {
         return res.status(502).json({ error: 'The AI did not return a usable scene.' });
       }
       if (avoid.map(key).includes(key(title))) return res.status(502).json({ error: 'The AI repeated a scene.' });
-      const scene = { cat: clean(out.cat, 32) || '🤖 AI', emoji: clean(out.emoji, 8) || '🎭', title, situation };
+      const scene = { cat: cleanText(out.cat, 32) || '🤖 AI', emoji: cleanText(out.emoji, 8) || '🎭', title, situation };
       LETTERS.forEach((l, i) => { scene[l] = roles[i]; });
       return res.status(200).json(scene);
     }

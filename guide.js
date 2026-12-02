@@ -2,13 +2,13 @@
  * guide.js — the briefing screen every game page opens on.
  *
  * Flow: how-to-play  ->  game setup  ->  the game itself.
- * The middle step only exists on the two pages that actually have settings of
- * their own (say-it-without-saying-it.html's difficulty/timer wizard, dare-conquest.html's Start
- * Game card). Everywhere else room setup already happened once on index.html,
- * so this screen hands straight over to the game.
+ * The middle step only exists on dare-conquest.html, the one page with a setup
+ * screen of its own (the difficulty ticks and the Start Game card). Everywhere else
+ * room setup already happened once on index.html and the game settings live in
+ * the page itself, so this screen hands straight over to the game.
  *
  * Usage — the page opts in from <body>, no inline script needed:
- *   <body data-guide="taboo" data-guide-next="setup">
+ *   <body data-guide="conquest" data-guide-next="setup">
  *   <script src="guide-data.js"></script>
  *   <script src="guide.js"></script>
  *

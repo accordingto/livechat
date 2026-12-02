@@ -39,3 +39,7 @@ test('witness: sends the charge and side, returns name and evidence', async () =
   const sent = JSON.parse(groq.last.messages[1].content);
   assert.equal(sent.side, 'defense'); assert.equal(sent.charge, 'eating cookies');
 });
+test('witness: a repeat is caught anywhere in a long avoid list', async () => {
+  const r = await run({ action: 'witness', avoid: ['The Cat', 'The Old Teacher', 'The family dog!'] }, groq({ name: 'The Family Dog', evidence: 'saw it' }));
+  assert.equal(r.statusCode, 502);
+});

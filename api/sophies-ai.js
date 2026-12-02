@@ -4,6 +4,7 @@
 // The host page falls back to the built-in list whenever this fails.
 const { askJson, errorMessage } = require('./_groq');
 const { guard, readBody } = require('./_guard');
+const { cleanText, prefixKey, words, avoidList } = require('./_text');
 
 // The topics the host can pick from; anything else is treated as "mixed".
 const CATEGORIES = {
@@ -29,9 +30,7 @@ const SYSTEM = [
   'Reply with JSON only: {"situation":"...","a":"...","b":"..."}',
 ].join(' ');
 
-const clean = (s, max) => String(s || '').replace(/[<>{}]/g, '').replace(/\s+/g, ' ').trim().slice(0, max);
-const key = s => String(s).toLowerCase().replace(/[^a-z0-9 ]/g, '').replace(/\s+/g, ' ').trim().slice(0, 80);
-const words = s => s.split(' ').filter(Boolean).length;
+const keyOf = s => prefixKey(s, 80);
 const end = s => (/[.!?]$/.test(s) ? s : s + '.');
 
 module.exports = async function handler(req, res) {
@@ -42,15 +41,15 @@ module.exports = async function handler(req, res) {
   try {
     if (body.action === 'scenario') {
       const category = CATEGORIES[body.category] ? body.category : 'mixed';
-      const avoid = (Array.isArray(body.avoid) ? body.avoid : []).map(a => clean(a, 120)).filter(Boolean).slice(-20);
+      const avoid = avoidList(body, 20, 120);
       const out = await askJson(SYSTEM, { category: CATEGORIES[category], avoid }, 400);
-      const situation = clean(out && out.situation, 400);
-      const a = clean(out && out.a, 160);
-      const b = clean(out && out.b, 160);
-      if (!situation || !a || !b || words(situation) < 8 || words(situation) > 70 || words(a) > 28 || words(b) > 28 || key(a) === key(b)) {
+      const situation = cleanText(out && out.situation, 400);
+      const a = cleanText(out && out.a, 160);
+      const b = cleanText(out && out.b, 160);
+      if (!situation || !a || !b || words(situation) < 8 || words(situation) > 70 || words(a) > 28 || words(b) > 28 || keyOf(a) === keyOf(b)) {
         return res.status(502).json({ error: 'The AI did not return a usable dilemma.' });
       }
-      if (avoid.map(key).includes(key(situation))) return res.status(502).json({ error: 'The AI repeated a dilemma.' });
+      if (avoid.map(keyOf).includes(keyOf(situation))) return res.status(502).json({ error: 'The AI repeated a dilemma.' });
       return res.status(200).json({ situation: end(situation), a: end(a), b: end(b), category });
     }
     return res.status(400).json({ error: 'Unknown action.' });

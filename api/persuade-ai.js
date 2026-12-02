@@ -4,6 +4,7 @@
 // The host page falls back to the built-in list whenever this fails.
 const { askJson, errorMessage } = require('./_groq');
 const { guard, readBody } = require('./_guard');
+const { cleanText, prefixKey, words, avoidList } = require('./_text');
 
 const SYSTEM = [
   'You write scenes for "Persuade Together", a speaking game for beginner-to-intermediate English learners in a voice chat.',
@@ -17,9 +18,7 @@ const SYSTEM = [
   'Reply with JSON only: {"cat":"...","emoji":"...","judge":"...","team":"...","situation":"..."}',
 ].join(' ');
 
-const clean = (s, max) => String(s || '').replace(/[<>{}]/g, '').replace(/\s+/g, ' ').trim().slice(0, max);
-const key = s => String(s).toLowerCase().replace(/[^a-z0-9 ]/g, '').replace(/\s+/g, ' ').trim().slice(0, 80);
-const words = s => s.split(' ').filter(Boolean).length;
+const keyOf = s => prefixKey(s, 80);
 
 module.exports = async function handler(req, res) {
   const body = readBody(req);
@@ -27,18 +26,18 @@ module.exports = async function handler(req, res) {
   if (blocked) return res.status(blocked.status).json({ error: blocked.error });
   try {
     if (body.action === 'scenario') {
-      const avoid = (Array.isArray(body.avoid) ? body.avoid : []).map(a => clean(a, 120)).filter(Boolean).slice(-20);
+      const avoid = avoidList(body, 20, 120);
       const out = (await askJson(SYSTEM, { avoid }, 400)) || {};
-      const situation = clean(out.situation, 400);
-      const judge = clean(out.judge, 40);
-      const team = clean(out.team, 40);
+      const situation = cleanText(out.situation, 400);
+      const judge = cleanText(out.judge, 40);
+      const team = cleanText(out.team, 40);
       if (!situation || !judge || !team || words(situation) < 8 || words(situation) > 70) {
         return res.status(502).json({ error: 'The AI did not return a usable scene.' });
       }
-      if (avoid.map(key).includes(key(situation))) return res.status(502).json({ error: 'The AI repeated a scene.' });
+      if (avoid.map(keyOf).includes(keyOf(situation))) return res.status(502).json({ error: 'The AI repeated a scene.' });
       return res.status(200).json({
-        cat: clean(out.cat, 32) || '🤖 AI',
-        emoji: clean(out.emoji, 8) || '🤝',
+        cat: cleanText(out.cat, 32) || '🤖 AI',
+        emoji: cleanText(out.emoji, 8) || '🤝',
         judge, team,
         situation: /[.!?]$/.test(situation) ? situation : situation + '.',
       });

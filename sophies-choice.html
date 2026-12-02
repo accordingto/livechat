@@ -158,8 +158,6 @@
     .cat-btn:hover { background: var(--btn-face-hi); }
     .cat-btn.on { background: #f59e0b; border-color: #f59e0b; color: var(--btn-ink); }
     .cat-btn:disabled { opacity: .5; cursor: not-allowed; }
-    .ai-note { max-width: 760px; margin: 0 auto 14px; text-align: center; font-size: .85rem; color: var(--warn-text-soft, #fcd34d); line-height: 1.5; }
-    .ai-note:empty { display: none; }
     .sc-cat-tag { display: block; text-align: center; font-size: .85rem; font-weight: 700; color: var(--text-dim); margin-top: 14px; }
   </style>
 </head>
@@ -260,8 +258,6 @@
       cat_neighbors:{ zh: '🏙️ 鄰居與陌生人', en: '🏙️ Neighbors & Strangers' },
       cat_food:     { zh: '🍜 食物與聚會', en: '🍜 Food & Parties' },
       aiThinking:   { zh: '🤖 AI 正在寫情境…', en: '🤖 The AI is writing a situation…' },
-      aiNoCode:     { zh: '⚠️ 這台裝置沒有填 AI 密碼，改用內建題庫（不分主題）。到首頁房間設定第 1 步填寫。', en: '⚠️ No AI access code on this device, so the built-in list is used (no topics). Enter it on step 1 of the home page setup.' },
-      aiFallback:   { zh: '⚠️ AI 出題失敗（{err}），這一題改用內建題庫。', en: '⚠️ The AI could not write a situation ({err}), so this one is from the built-in list.' },
       builtinTag:   { zh: '📚 內建題庫', en: '📚 Built-in list' },
       roundLabel: { zh: '回合', en: 'Round' },
       situationLabel: { zh: '🎯 情境', en: '🎯 The Situation' },
@@ -321,41 +317,19 @@
         row.appendChild(b);
       });
     }
-    const AI_CODE_KEY = 'ai-access-code';
-    const AI_USED_KEY = 'sophiesAiUsed.v1';
-    const aiCode = () => { try { return (localStorage.getItem(AI_CODE_KEY) || '').trim(); } catch (_) { return ''; } };
-    let aiUsedRoom = null;
-    let aiUsed = (() => {
-      try { const a = JSON.parse(localStorage.getItem(AI_USED_KEY)); if (a && Array.isArray(a.items)) { aiUsedRoom = a.room || null; return a.items; } } catch (_) {}
-      return [];
-    })();
-    function saveAiUsed() {
-      try { localStorage.setItem(AI_USED_KEY, JSON.stringify({ room: (typeof ROOM !== 'undefined' && ROOM.code) || null, items: aiUsed })); } catch (_) {}
-    }
-    function syncUsedToRoom() {
-      const code = typeof ROOM !== 'undefined' && ROOM.code;
-      if (code && aiUsedRoom !== code) { aiUsed = []; aiUsedRoom = code; saveAiUsed(); }
-    }
-    function setNote(t) { document.getElementById('ai-note').textContent = t || ''; }
+    const aiUsed = AI.roomList('sophiesAiUsed.v1', 'items', 60);
+    const setNote = t => AI.setNote('ai-note', t);
     // resolves to { sc, cat } — cat is the topic id, or null for a built-in scenario
     async function fetchScenario(builtin) {
-      if (!AI.on('sophies')) { setNote(''); return { sc: builtin(), cat: null }; }
-      if (!aiCode()) { setNote(st('aiNoCode')); return { sc: builtin(), cat: null }; }
-      try {
-        let r;
-        try {
-          r = await fetch('/api/sophies-ai', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ code: aiCode(), action: 'scenario', category, avoid: aiUsed.slice(-20) }) });
-        } catch (_) { throw new Error('offline'); }
-        const d = await r.json().catch(() => ({}));
-        if (!r.ok || !d.situation) throw new Error(d.error || ('HTTP ' + r.status));
-        aiUsed.push(d.situation.slice(0, 120)); aiUsed = aiUsed.slice(-60); saveAiUsed();
+      const r = await AI.tryAsk('sophies', '/api/sophies-ai', { action: 'scenario', category, avoid: aiUsed.recent(20) });
+      const d = r.data;
+      if (d && d.situation) {
+        aiUsed.push(d.situation.slice(0, 120));
         setNote('');
         return { sc: { cat: '', situation: d.situation, a: d.a, b: d.b }, cat: d.category || category };
-      } catch (e) {
-        setNote(st('aiFallback', { err: e.message }));
-        return { sc: builtin(), cat: null };
       }
+      setNote(r.note);
+      return { sc: builtin(), cat: null };
     }
     let scenarioCat = null;
     // the scenario card plus a small line saying which topic it came from
@@ -398,7 +372,7 @@
       onCountChange: () => { renderTally(); nextGate.sync(); },
       onNameChange: () => { ROOM.render(); renderTally(); },
     });
-    syncUsedToRoom();
+    aiUsed.sync(ROOM.code);
 
     /* The cards draw the next situation, the host's Draw button is the backup. A
        pick isn't the end of a round here — the reasons are the game — so one tap

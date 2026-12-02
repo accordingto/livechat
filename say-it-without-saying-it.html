@@ -582,12 +582,8 @@
        that's a real button on the card — Buzz in!, Taboo!, the ✅/❌ verdicts, dealing
        the next word — is a real, clickable button here too (see previewAction()),
        not a static mockup: the host can drive a stuck player's turn from here */
-    .cp-preview {
-      display: flex; flex-direction: column; gap: 6px;
-      font-size: .78rem; font-weight: 700; color: var(--text-dim); line-height: 1.4;
-    }
-    .cp-preview b { color: var(--text); }
     .cp-note { color: var(--text-dim); }
+    .cp-result { color: var(--accent-text); font-weight: 800; }
     /* cardPreviewText() now returns two separate blocks instead of one flat list —
        .cp-actions (any real button, alone or paired) always renders first/on top,
        .cp-info (buzz/hold/result notes) always renders second/below, so a card's
@@ -636,7 +632,6 @@
     .cp-btn-buzz, .cp-btn-right { background: rgba(34,197,94,.18); border: 1.5px solid #22c55e; color: var(--ok-text-lit); }
     .cp-btn-foul, .cp-btn-wrong { background: rgba(239,68,68,.18); border: 1.5px solid #ef4444; color: #f87171; }
     .cp-btn-deal { background: rgba(99,102,241,.18); border: 1.5px solid #6366f1; color: var(--accent-text); }
-    .cp-preview .cp-result { color: var(--accent-text); font-weight: 800; }
     .deck-list {
       display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
       gap: 8px; margin-top: 14px;
@@ -677,7 +672,6 @@
       font-size: .84rem; color: var(--text-dim);
     }
     .phase-summary b { color: var(--text); }
-      /* ── AI version ── */
   </style>
 </head>
 <body data-guide="taboo" data-guide-next="game">
@@ -898,7 +892,6 @@
          但那位玩家的卡片上寫的是 Show my word，他就會找不到而整輪卡在這裡等。
          兩個名稱一起寫出來，不管誰用哪種語言都對得上。 */
       waitingGiverOpen: { zh: '🎤 換 {giver} 描述 — 請他在自己的卡片上按「看題目 / Show my word」', en: '🎤 {giver} is up — ask them to tap "Show my word / 看題目" on their own card' },
-      waitingGiverOpenSub: { zh: '題目與禁字要等描述者自己開啟才會送出，倒數也是那時才開始。', en: 'The word and the banned list only go out when the clue giver opens them — and that is when the clock starts.' },
       nextRoundIn: { zh: '▶️ {n} 秒後自動進入下一回合', en: '▶️ Next round in {n}s' },
       nextGiverIs: { zh: '🎤 下一位描述者：{name}', en: '🎤 {name} describes next' },
       nextRefIs: { zh: '👀 裁判：{name}', en: '👀 Referee: {name}' },
@@ -1913,7 +1906,7 @@
        place of every ROOM.name(i) call in this file, so renaming a seat updates the
        scoreboard, status line, and every player's card (the "board" standings, and
        whoever the giver/referee's name is quoted to) without touching the roster
-       name index.html and the other six games share. */
+       name index.html and the other seven games share. */
     function pname(i) {
       const t = tempNames[i];
       return (t && String(t).trim()) || ROOM.name(i);
@@ -2239,17 +2232,9 @@
        asks for its forbidden words, then starts the round. Every await re-checks that
        the same round is still waiting, so a reset or a new deal mid-request is safe.
        Any failure falls back to the built-in deck, so the game never stalls. */
-    const aiCode = () => AI.code();
-    async function aiCall(payload) {
-      let r;
-      try {
-        r = await fetch('/api/taboo-ai', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(Object.assign({ code: aiCode() }, payload)) });
-      } catch (_) { throw new Error('offline'); }
-      const d = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(d.error || ('HTTP ' + r.status));
-      return d;
-    }
+    const aiCall = payload => AI.ask('/api/taboo-ai', payload);   // throws on any failure
+    // the note can carry the server's error text, and it goes into innerHTML
+    const noteHTML = () => aiNote ? `<span class="sl-sub">${String(aiNote).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))}</span>` : '';
     function rememberAiWord(w) {
       aiUsed.push(String(w).toLowerCase());
       aiUsed = aiUsed.slice(-200);
@@ -2294,7 +2279,7 @@
     async function loadChoices(rid) {
       let choices = null;
       if (!AI.on('taboo')) aiNote = '';   // AI switched off: built-in deck, no warning
-      else if (!aiCode()) aiNote = tt('aiNoCode');
+      else if (!AI.code()) aiNote = tt('aiNoCode');
       else {
         try {
           const plan = wordPlan();
@@ -2860,7 +2845,7 @@
         el.classList.add('live');
         const phase = aiPick ? aiPick.phase : 'choose';
         const key = phase === 'loading' ? 'aiLoading' : phase === 'forbidden' ? 'aiForbidden' : 'aiChoose';
-        el.innerHTML = `${tt(key, { giver: pname(giverIdx) })}${aiNote ? `<span class="sl-sub">${aiNote}</span>` : ''}`;
+        el.innerHTML = `${tt(key, { giver: pname(giverIdx) })}${noteHTML()}`;
         return;
       }
       if (state === 'playing') {
@@ -2886,7 +2871,7 @@
             ? `<span class="sl-sub">${tt('refIsRefereeing', { ref: pname(refIdx) })}</span>` : '';
           const tag = card && card.level ? tt('levelTag' + card.level[0].toUpperCase() + card.level.slice(1)) : '';
           const worth = tag ? `<span class="sl-sub">${tt('wordWorth', { tag })}</span>` : '';
-          el.innerHTML = `${tt('giverIsLive', { giver: pname(giverIdx) })}${ref}${worth}${aiNote ? `<span class="sl-sub">${aiNote}</span>` : ''}`;
+          el.innerHTML = `${tt('giverIsLive', { giver: pname(giverIdx) })}${ref}${worth}${noteHTML()}`;
         }
         return;
       }

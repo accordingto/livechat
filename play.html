@@ -172,35 +172,6 @@
       .conq-vote.no:hover  { border-color: #ef4444; }
     }
 
-    /* Secret Rule: the rule itself is a sentence, not a single word, so it gets
-       its own left-aligned block plus a dimmer example line underneath */
-    .rule-text {
-      font-size: 1.45rem; font-weight: 800; color: #fff; line-height: 1.35;
-      max-width: 100%; overflow-wrap: break-word;
-    }
-    .rule-example {
-      font-size: .95rem; color: #7dd3c0; line-height: 1.5;
-      background: #0d0d1a; border-radius: 12px; padding: 12px 16px; width: 100%;
-    }
-
-    /* 🗳️ Secret Rule guessing: one dropdown per other player, filled from the
-       host's shortlist — a native <select> beats a wall of buttons on a phone */
-    .guess-row { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; text-align: left; }
-    .guess-row:last-child { margin-bottom: 0; }
-    .guess-name { font-size: .9rem; font-weight: 800; color: #ddd; }
-    .guess-select {
-      width: 100%; background: #0d0d1a; border: 2px solid #1e1e42; border-radius: 12px;
-      color: #ddd; font-family: inherit; font-size: .88rem; font-weight: 600;
-      padding: 11px 34px 11px 12px; /* room on the right so long rules never run under the arrow */
-      text-overflow: ellipsis; -webkit-appearance: none; appearance: none;
-      background-image: linear-gradient(45deg, transparent 50%, #14b8a6 50%), linear-gradient(135deg, #14b8a6 50%, transparent 50%);
-      background-position: calc(100% - 18px) 50%, calc(100% - 13px) 50%;
-      background-size: 5px 5px, 5px 5px; background-repeat: no-repeat;
-      transition: border-color .2s;
-    }
-    .guess-select:focus { outline: none; border-color: #14b8a6; }
-    .guess-select.answered { border-color: #14b8a6; color: #2dd4bf; }
-
     /* one name badge for every game: a colour-dot + the name, in that player's own
        colour, over a dark base with a soft glow of the same colour. Same size and shape
        everywhere — only the hue changes, which is what tells you the card is yours. */

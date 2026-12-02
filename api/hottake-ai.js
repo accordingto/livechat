@@ -4,6 +4,7 @@
 // The host page falls back to the built-in list whenever this fails.
 const { askJson, errorMessage } = require('./_groq');
 const { guard, readBody } = require('./_guard');
+const { clean, key, avoidList } = require('./_text');
 
 // The categories the host can pick from. The id is what the page sends; the text is
 // what the AI is told. Anything not on this list is treated as "mixed".
@@ -31,8 +32,6 @@ const SYSTEM = [
   'Reply with JSON only: {"takes":["...","...","..."]}',
 ].join(' ');
 
-const clean = (s, max) => String(s || '').replace(/[<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, max);
-const key = s => String(s).toLowerCase().replace(/[^a-z0-9 ]/g, '').replace(/\s+/g, ' ').trim();
 
 module.exports = async function handler(req, res) {
   const body = readBody(req);
@@ -42,7 +41,7 @@ module.exports = async function handler(req, res) {
   try {
     if (body.action === 'take') {
       const category = CATEGORIES[body.category] ? body.category : 'mixed';
-      const avoid = (Array.isArray(body.avoid) ? body.avoid : []).map(a => clean(a, 160)).filter(Boolean).slice(-40);
+      const avoid = avoidList(body, 40, 160, clean);
       const out = await askJson(SYSTEM, { category: CATEGORIES[category], avoid }, 300);
       const seen = new Set(avoid.map(key));
       for (const t of (out && Array.isArray(out.takes) ? out.takes : [])) {

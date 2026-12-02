@@ -40,3 +40,8 @@ test('scenario: wrong code is refused before Groq', async () => {
   const r = await run({ action: 'scenario', code: 'nope' }, async () => { called = true; });
   assert.equal(r.statusCode, 401); assert.equal(called, false);
 });
+test('scenario: a repeat is caught anywhere in a long avoid list', async () => {
+  const s = 'Your class forgot the homework. Convince the teacher to give you one more day.';
+  const r = await run({ action: 'scenario', avoid: ['Old one.', 'Another old one here.', s.toUpperCase()] }, groq({ judge: 'Teacher', team: 'Class', situation: s }));
+  assert.equal(r.statusCode, 502);
+});

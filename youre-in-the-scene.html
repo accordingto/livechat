@@ -591,7 +591,7 @@
 
       // ask the AI while the slot animation runs; the built-in list is the fallback
       let ai = null;
-      const aiP = AI.tryAsk('scene', '/api/scene-ai', { action: 'scene', avoid: aiUsed.recent(30) }).then(r => { ai = r; });
+      AI.tryAsk('scene', '/api/scene-ai', { action: 'scene', avoid: aiUsed.recent(30) }).then(r => { ai = r; });
 
       let n = 0, count = 22;
       const iv = setInterval(() => {

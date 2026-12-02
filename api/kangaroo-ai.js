@@ -4,6 +4,7 @@
 // The host page falls back to the built-in lists whenever this fails.
 const { askJson, errorMessage } = require('./_groq');
 const { guard, readBody } = require('./_guard');
+const { cleanText, key, words, avoidList } = require('./_text');
 
 const BASE = [
   'This is for "Kangaroo Court", a silly mock-trial speaking game for beginner-to-intermediate English learners in a voice chat.',
@@ -27,11 +28,8 @@ const WITNESS_SYSTEM = [
   'Reply with JSON only: {"emoji":"...","name":"...","evidence":"..."}',
 ].join(' ');
 
-const clean = (s, max) => String(s || '').replace(/[<>{}]/g, '').replace(/\s+/g, ' ').trim().slice(0, max);
-const key = s => String(s).toLowerCase().replace(/[^a-z0-9 ]/g, '').replace(/\s+/g, ' ').trim();
-const words = s => s.split(' ').filter(Boolean).length;
 const noDot = s => s.replace(/[.!]+$/, '');
-const avoidOf = body => (Array.isArray(body.avoid) ? body.avoid : []).map(a => clean(a, 160)).filter(Boolean).slice(-30);
+const avoidOf = body => avoidList(body, 30, 160);
 
 module.exports = async function handler(req, res) {
   const body = readBody(req);
@@ -41,23 +39,23 @@ module.exports = async function handler(req, res) {
     if (body.action === 'charge') {
       const avoid = avoidOf(body);
       const out = (await askJson(CHARGE_SYSTEM, { avoid }, 200)) || {};
-      let charge = noDot(clean(out.charge, 180));
+      let charge = noDot(cleanText(out.charge, 180));
       charge = charge.replace(/^the defendant is charged with\s*/i, '');
       if (!charge || words(charge) < 3 || words(charge) > 26) return res.status(502).json({ error: 'The AI did not return a usable charge.' });
       if (avoid.map(key).includes(key(charge))) return res.status(502).json({ error: 'The AI repeated a charge.' });
       charge = charge.charAt(0).toLowerCase() + charge.slice(1);
-      return res.status(200).json({ emoji: clean(out.emoji, 8) || '⚖️', charge });
+      return res.status(200).json({ emoji: cleanText(out.emoji, 8) || '⚖️', charge });
     }
     if (body.action === 'witness') {
       const avoid = avoidOf(body);
       const side = body.side === 'defense' ? 'defense' : 'prosecution';
-      const charge = clean(body.charge, 200);
+      const charge = cleanText(body.charge, 200);
       const out = (await askJson(WITNESS_SYSTEM, { charge, side, avoid }, 200)) || {};
-      const name = clean(out.name, 40);
-      const evidence = noDot(clean(out.evidence, 120));
+      const name = cleanText(out.name, 40);
+      const evidence = noDot(cleanText(out.evidence, 120));
       if (!name || !evidence || words(name) > 6 || words(evidence) > 18) return res.status(502).json({ error: 'The AI did not return a usable witness.' });
       if (avoid.map(key).includes(key(name))) return res.status(502).json({ error: 'The AI repeated a witness.' });
-      return res.status(200).json({ emoji: clean(out.emoji, 8) || '🕵️', name, evidence });
+      return res.status(200).json({ emoji: cleanText(out.emoji, 8) || '🕵️', name, evidence });
     }
     return res.status(400).json({ error: 'Unknown action.' });
   } catch (e) {
