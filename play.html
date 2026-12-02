@@ -40,13 +40,13 @@
     /* every theme below breathes the same way theme-waiting and theme-cardcheck
        already did (see the big comment further down) — one named keyframe per
        theme's own colour rather than a shared CSS-variable-driven one, because
-       two cards (Persuade Together's judge, Kangaroo Court's role-tinted card)
-       recolour their border/box-shadow per player with an inline `style=`, and a
+       Persuade Together's judge/team card
+       recolours its border/box-shadow per player with an inline `style=`, and a
        class-level animation would fight that inline colour every frame once it's
        running (a CSS animation overrides even inline styles for the property it
-       animates). Those two dynamic cases are left static, exactly as before;
+       animates). That dynamic case is left static, exactly as before;
        their own *idle*, not-yet-recoloured state further down opts into a pulse
-       through its own scoped class instead of through .theme-persuade/.theme-kangaroo
+       through its own scoped class instead of through .theme-persuade
        directly, so the fixed-colour cases below are the simple, safe majority. */
     @keyframes pulseConquest { 0%, 100% { box-shadow: 0 0 60px rgba(34,197,94,.18); } 50% { box-shadow: 0 0 80px rgba(34,197,94,.32); } }
 
@@ -320,7 +320,7 @@
        hidden, etc.), the exact role .check-lead and .waiting-lead play on the
        two cards this whole pass is matching. Bumped less than those two
        (1.05rem, not 1.15–1.22rem) because .pick-sub also carries much shorter
-       one-line labels on some of the busier cards (Taboo, Kangaroo Court) where
+       one-line labels on some of the busier cards (Taboo) where
        the full lead-paragraph size left less headroom before wrapping; verified
        against every game's states at 320–390px before landing on this number. */
     .pick-sub { font-size: 1.05rem; color: var(--text-dim); line-height: 1.55; }
@@ -684,26 +684,6 @@
        chip and self shouldn't overwrite it the way .tbd-row.is-me can afford to */
     .tr-chip.is-me { box-shadow: 0 0 0 2px #fff; }
 
-    /* ⚖️ Kangaroo Court: role tint matches the host screen's role chips */
-    .secret-card.theme-kangaroo { padding: 28px 24px 24px; gap: 16px; }
-    /* Before a case is drawn nobody has a role yet, so the card is still the
-       plain slate default (base .secret-card's own border/shadow) — the same
-       colour theme-cardcheck uses, so this reuses its `checkGlow` pulse rather
-       than inventing a redundant near-identical keyframe. Once a role is dealt
-       the card switches to the inline-recoloured `style="border-color:${roleHex}…"`
-       variant further down, which stays static for the same reason
-       theme-persuade's judge/team card does (see the comment above theme-conquest). */
-    .secret-card.theme-kangaroo.is-idle-glow { animation: fadeUp .5s ease both, checkGlow 3s ease-in-out infinite; }
-    /* the witness's own persona + evidence — the only card that actually spells
-       out what to improvise, since everyone else can already see it was called
-       out on the host's shared screen */
-    .witness-box {
-      width: 100%; background: #0d0d1a; border: 2px solid #eab308; border-radius: 14px;
-      padding: 14px 16px; display: flex; flex-direction: column; gap: 6px;
-    }
-    .witness-box .wb-name { font-size: 1.15rem; font-weight: 900; color: #fde68a; }
-    .witness-box .wb-evidence { font-size: .85rem; color: #ccc; line-height: 1.5; }
-
     /* a dealt role (You're In The Scene) or side (Persuade Together) */
     .role-box {
       width: 100%; background: #0d0d1a; border: 2px solid #1e1e42; border-radius: 16px;
@@ -715,141 +695,6 @@
     .role-box .rb-name { font-size: 1.5rem; font-weight: 900; color: #fff; line-height: 1.2; }
     .role-box .rb-hint { font-size: .92rem; color: #bbb; line-height: 1.55; }
 
-    /* 🔤 Crack the Word: the tile row (blanks + whatever's been revealed) is the
-       one thing every card shows regardless of role — nobody here privately
-       holds the answer, so unlike Say It there's nothing to keep off this card
-       except the letters still unrevealed, and those just render as empty tiles. */
-    @keyframes pulseCrack { 0%, 100% { box-shadow: 0 0 60px rgba(59,130,246,.18); } 50% { box-shadow: 0 0 80px rgba(59,130,246,.32); } }
-    .secret-card.theme-crack { border-color: #3b82f6; box-shadow: 0 0 60px rgba(59,130,246,.18); }
-    .secret-card.theme-crack.is-idle-glow { animation: fadeUp .5s ease both, pulseCrack 3s ease-in-out infinite; }
-    /* max-width/overflow-x: same reasoning as crack-the-word.html's .cw-tiles
-     * — a word can no longer split across two lines (see .crack-word below),
-     * so on the rare word too wide for even a full line on this phone it
-     * scrolls horizontally inside the row instead of stretching the card. */
-    .crack-tiles { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; max-width: 100%; overflow-x: auto; }
-    /* One word's tiles, grouped so .crack-tiles' flex-wrap can only break
-     * between whole words, never inside one — see groupCrackTiles() below.
-     * Same gap as .crack-tiles so a word's own letter spacing is unchanged. */
-    .crack-word { display: inline-flex; flex-wrap: nowrap; gap: 6px; }
-    .crack-tile {
-      min-width: 26px; height: 38px; display: flex; align-items: center; justify-content: center;
-      border-bottom: 3px solid #35335e; font-size: 1.3rem; font-weight: 900; color: #fff;
-      /* lowercase i/l look identical in most UI sans fonts — a monospace stack draws
-         a foot/serif on l (and a dot on i) so the two never get mistaken mid-game */
-      font-family: Consolas, 'SFMono-Regular', Menlo, 'Liberation Mono', monospace;
-      text-transform: lowercase;
-    }
-    .crack-tile.is-revealed { border-color: #4ade80; color: #4ade80; }
-    .crack-tile.is-static { border-bottom: none; min-width: 10px; color: var(--text-muted); font-size: 1rem; }
-    .crack-excluded { font-size: .85rem; font-weight: 700; color: var(--bad-text-soft); text-align: center; }
-    /* whose turn it is to press a letter, and the shared turn budget — shown
-       on every card, since neither fact is secret (see the theme comment above).
-       Amber is reserved for "this is YOU" — every other card just names whoever
-       it is in a neutral tone, so the one card that's actually asking for
-       action doesn't get lost among two others wearing the same colour. */
-    .crack-turnbar {
-      width: 100%; display: flex; flex-direction: column; align-items: center; gap: 4px;
-      background: var(--surface-2); border: 1.5px solid var(--border-2);
-      border-radius: 12px; padding: 10px 14px; font-size: .95rem; font-weight: 800; color: var(--text-dim); text-align: center;
-    }
-    .crack-turnbar.is-mine {
-      background: rgba(251,191,36,.1); border-color: rgba(251,191,36,.4); color: #fbbf24;
-      animation: turnGlow 1.6s ease-in-out infinite;
-    }
-    @keyframes turnGlow { 0%, 100% { box-shadow: 0 0 0 rgba(251,191,36,0); } 50% { box-shadow: 0 0 22px rgba(251,191,36,.45); } }
-    .crack-turn-count { font-size: .85rem; font-weight: 800; color: var(--text-dim); font-variant-numeric: tabular-nums; }
-    .crack-turn-count.is-low { color: var(--bad-text-soft); }
-    .crack-letters { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 8px; }
-    .cw-letters-label { font-size: .82rem; font-weight: 900; letter-spacing: 1px; text-transform: uppercase; color: var(--text-muted); }
-    .crack-letter-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
-    .crack-letter-btn {
-      width: 40px; height: 40px; border-radius: 10px; background: #1a1a38; border: 2px solid #35335e;
-      color: #ddd; font-size: 1.05rem; font-weight: 900; cursor: pointer;
-      /* same reasoning as .crack-tile above: monospace so a pressed l can't be misread as i */
-      font-family: Consolas, 'SFMono-Regular', Menlo, 'Liberation Mono', monospace;
-      text-transform: lowercase;
-      transition: transform .1s, opacity .2s;
-    }
-    .crack-letter-btn:active:not(:disabled) { transform: scale(.94); }
-    .crack-letter-btn.is-correct { background: #22c55e; border-color: #22c55e; color: #06230f; }
-    .crack-letter-btn.is-wrong { background: #2b0505; border-color: #5c2b2b; color: #7a4b4b; opacity: .7; }
-    .crack-letter-btn:disabled { cursor: default; }
-    /* not-my-turn dims to .4 so it reads as "can't touch this yet"; an already-pressed
-       letter keeps its full-strength green/red — that outcome is settled, not withheld */
-    .crack-letter-btn:disabled:not(.is-correct):not(.is-wrong) { opacity: .4; }
-    /* the buzzer, same recipe as .taboo-buzz's — the biggest thing on the card
-       once someone thinks they know the answer */
-    .crack-buzz {
-      width: 100%; display: flex; align-items: center; justify-content: center; gap: 12px;
-      background: #22c55e; border: 2px solid #22c55e; color: #06230f;
-      border-radius: 16px; padding: 18px 14px;
-      font-size: 1.1rem; font-weight: 900; font-family: inherit; cursor: pointer;
-      box-shadow: 0 6px 20px rgba(34,197,94,.28);
-      transition: transform .1s, opacity .2s;
-    }
-    .crack-buzz:active:not(:disabled) { transform: scale(.97); }
-    .crack-buzz:disabled { opacity: .5; cursor: not-allowed; box-shadow: none; }
-    .crack-guess-box { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 10px; }
-    .crack-guess-input {
-      width: 100%; background: #0d0d1a; border: 2px solid #35335e; color: #fff;
-      border-radius: 12px; padding: 12px 14px; font-size: 1.1rem; font-family: inherit; text-align: center;
-    }
-    .crack-guess-submit {
-      flex: 1; background: #22c55e; border: 2px solid #22c55e; color: #06230f;
-      border-radius: 12px; padding: 12px; font-size: 1rem; font-weight: 900; font-family: inherit; cursor: pointer;
-    }
-    .crack-guess-cancel {
-      flex: 1; background: transparent; border: 1.5px solid #475569; color: #94a3b8;
-      border-radius: 12px; padding: 12px; font-size: 1rem; font-weight: 800; font-family: inherit; cursor: pointer;
-    }
-    .crack-deal {
-      width: 100%; display: flex; align-items: center; justify-content: center; gap: 12px;
-      background: #3b82f6; border: 2px solid #3b82f6; color: #050510;
-      border-radius: 16px; padding: 18px 14px;
-      font-size: 1.1rem; font-weight: 900; font-family: inherit; cursor: pointer;
-      box-shadow: 0 6px 20px rgba(59,130,246,.28);
-      transition: transform .1s, opacity .2s;
-    }
-    .crack-deal .pb-key { font-size: 1.4rem; }
-    .crack-deal:active:not(:disabled) { transform: scale(.97); }
-    .crack-deal:disabled { opacity: .5; cursor: not-allowed; box-shadow: none; }
-    .crack-result { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 6px; }
-    .crack-board {
-      width: 100%; background: #0d0d1a; border: 1.5px solid #1e1e42; border-radius: 14px;
-      padding: 12px 14px; display: flex; flex-direction: column; gap: 8px;
-    }
-    .crack-board .cwb-hdr {
-      font-size: .78rem; font-weight: 900; letter-spacing: 1px; text-transform: uppercase; color: var(--text-muted);
-      text-align: center;
-    }
-    .crack-board .cwb-rows { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
-    .cwb-row {
-      display: flex; align-items: center; gap: 8px;
-      background: #13132b; border: 1.5px solid #1e1e42; border-radius: 10px; padding: 5px 10px;
-    }
-    .cwb-row.is-me { border-color: var(--me); background: color-mix(in srgb, var(--me) 14%, #0d0d1a); }
-    .cwb-name { font-size: .88rem; font-weight: 800; color: #ccc; }
-    .cwb-row.is-me .cwb-name { color: #fff; }
-    .cwb-pts { font-size: .95rem; font-weight: 900; color: #ddd; }
-    .cwb-row.is-me .cwb-pts { color: var(--me-text); }
-    /* the host's score-display setting (crack-the-word.html) decides whether
-       this shows, and what's on it: 'team' is just the total; 'teamContrib'
-       packs the total and this seat's OWN number onto the same line (never
-       anyone else's — a card only has one viewer, so there's nothing to gain
-       from spending a whole extra block on names that aren't theirs, unlike
-       the full everyone board 'individual' still shows below via
-       .crack-board); 'individual' shows neither — see crackCardHTML(). Wraps
-       rather than the fixed one-line row it started as, since 'teamContrib'
-       can carry two label+number pairs plus a separator on one line and
-       English labels are longer than the Chinese ones */
-    .crack-team-total {
-      width: 100%; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 8px 10px;
-      background: rgba(59,130,246,.1); border: 1.5px solid rgba(59,130,246,.4); border-radius: 14px;
-      padding: 10px 14px;
-    }
-    .crack-team-total .ctt-label { font-size: .85rem; font-weight: 800; color: #60a5fa; }
-    .crack-team-total .ctt-score { font-size: 1.3rem; font-weight: 900; color: #fff; }
-    .crack-team-total .ctt-sep { font-size: 1rem; font-weight: 700; color: #60a5fa; opacity: .6; }
   </style>
 </head>
 <body>
@@ -888,8 +733,6 @@
       tileWord: { zh: '塊地', en: 'tile' },
       tilesWord: { zh: '塊地', en: 'tiles' },
       standings: { zh: '🏆 目前分數', en: '🏆 Standings' },
-      crackTeamTotalLabel: { zh: '🏆 團隊總分', en: '🏆 Team score' },
-      crackMyContribLabel: { zh: '我的貢獻', en: 'My contribution' },
       buzzHeldForTaboo: { zh: '⏸️ 有人喊了 Taboo！ — 等 {name} 回答之後才能再搶答。', en: '⏸️ Taboo! was called — buzzing reopens once {name} answers.' },
       point: { zh: '分', en: 'point' },
       points: { zh: '分', en: 'points' },
@@ -1002,53 +845,6 @@
       knowItHint: { zh: '知道答案嗎？按下搶答鈕，然後大聲說出來。', en: 'Know it? Hit the buzzer, then say it out loud.' },
       clueGiverIsChip: { zh: '🕵️ {name} 是描述者', en: '🕵️ {name} is the clue giver' },
       buzzedSayIt: { zh: '已搶答 — 說出答案！', en: 'Buzzed — say it!' },
-      waitingNextCase: { zh: '⏳ 等待下一個案件…', en: '⏳ Waiting for the next case…' },
-      witnessRole: { zh: '🕵️ 你是證人！', en: "🕵️ You're the Witness!" },
-      judgeRole: { zh: '🧑‍⚖️ 你是法官', en: '🧑‍⚖️ You are the Judge' },
-      defendantRole: { zh: '🙇 你是被告', en: '🙇 You are the Defendant' },
-      prosecutorRole: { zh: '⚔️ 你是檢方', en: '⚔️ You are the Prosecutor' },
-      defenseRole: { zh: '🛡️ 你是辯方律師', en: '🛡️ You are the Defense Attorney' },
-      juryRole: { zh: '👥 你是陪審團成員', en: '👥 You are on the Jury' },
-      notGuiltyVerdict: { zh: '✅ 無罪', en: '✅ NOT GUILTY' },
-      guiltyVerdict: { zh: '🚨 有罪', en: '🚨 GUILTY' },
-      deliverRuling: { zh: '🧑‍⚖️ 宣讀你的判決！', en: '🧑‍⚖️ Deliver your ruling!' },
-      deliveringVerdict: { zh: '👀 {name} 正在宣讀判決…', en: '👀 {name} is delivering the verdict…' },
-      flippedNotGuilty: { zh: '你翻票成無罪', en: 'You flipped to Not Guilty' },
-      flippedGuilty: { zh: '你翻票成有罪', en: 'You flipped to Guilty' },
-      juryVotingOnce: { zh: '🤫 陪審團正在投票 — 請稍候…', en: '🤫 The jury is voting — hang tight…' },
-      juryVotingFinal: { zh: '🤫 陪審團正在做最後一次投票 — 請稍候…', en: '🤫 The jury is voting one last time — hang tight…' },
-      prevoteSecret: { zh: '這是祕密投票 — 判決公布前沒有人看得到。', en: 'This is secret — nobody sees it until the verdict.' },
-      finalVoteChance: { zh: '最後機會 — 這場審判有改變你的想法嗎？', en: 'Last chance — did the trial change your mind?' },
-      guiltyBtn: { zh: '有罪', en: 'Guilty' },
-      notGuiltyBtn: { zh: '無罪', en: 'Not Guilty' },
-      improviseAnswers: { zh: '融入角色 — 即興回答問題！', en: 'Stay in character — improvise your answers!' },
-      questionWitness: { zh: '❓ 詢問你的證人！', en: '❓ Question your witness!' },
-      onTheStand: { zh: '{name} 正在出庭作證。', en: '{name} is on the stand.' },
-      // the cards drive the trial (see kangaroo-court.html): the next-case gate and each phase's "I'm done"
-      kcFirstCase: { zh: '抽第一條罪名', en: 'Draw the first charge' },
-      kcNextCase: { zh: '下一個案件', en: 'Next case' },
-      kcIdleNote: { zh: '還沒開庭。等大家都到齊了，任何人都可以抽第一條罪名 — 角色會隨機發。', en: 'Court is not in session yet. Once everyone is here, anyone can draw the first charge — roles are dealt at random.' },
-      kcVotesSoFar: { zh: '{done} / {total} 位陪審員已投票 — 全部投完會自動進入下一步。', en: '{done} of {total} jurors have voted — it moves on by itself once they all have.' },
-      kcStepPrevote: { zh: '不等了，開始發言', en: "Don't wait — start the prosecution" },
-      kcStepProsecution: { zh: '我講完了 — 傳喚我的證人', en: 'Done — call my witness' },
-      kcStepProsecutionWitness: { zh: '問完了 — 換辯方發言', en: 'Done — over to the Defense' },
-      kcStepDefense: { zh: '我講完了 — 傳喚我的證人', en: 'Done — call my witness' },
-      kcStepDefenseWitness: { zh: '問完了 — 進入交叉詰問', en: 'Done — on to cross-examination' },
-      kcStepCross: { zh: '詰問結束 — 陪審團投票', en: 'Close questioning — jury votes' },
-      kcStepFinalvote: { zh: '不等了，揭曉判決', en: "Don't wait — reveal the verdict" },
-      kcStepReveal: { zh: '進入法官宣判', en: "On to the Judge's ruling" },
-      kcStepEitherSide: { zh: '檢方或辯方任一位按都可以。', en: 'Either the Prosecutor or the Defense may tap this.' },
-      kcStepYours: { zh: '這一步由你推進 — 講完再按。', en: 'This step is yours to end — tap when you are done.' },
-      kcStepSending: { zh: '推進中…', en: 'Moving on…' },
-      testifying: { zh: '👀 {name} 正在作證…', en: '👀 {name} is testifying…' },
-      floorYoursCase: { zh: '🎤 換你發言 — 提出你的論點！', en: '🎤 The floor is yours — make your case!' },
-      speakingProsecutor: { zh: '⚔️ {name} 正在發言…', en: '⚔️ {name} is speaking…' },
-      floorYoursDefend: { zh: '🎤 換你發言 — 為你的當事人辯護！', en: '🎤 The floor is yours — defend your client!' },
-      speakingDefense: { zh: '🛡️ {name} 正在發言…', en: '🛡️ {name} is speaking…' },
-      answerEveryQ: { zh: '🎯 誠實回答每個問題 — 不准閃躲！', en: '🎯 Answer every question — no dodging!' },
-      askQuestion: { zh: '❓ 詢問 {name} 一個問題！', en: '❓ Ask {name} a question!' },
-      watchingCross: { zh: '👀 正在旁觀交叉詰問…', en: '👀 Watching the cross-examination…' },
-      waitingGeneric: { zh: '⏳ 等待中…', en: '⏳ Waiting…' },
       cardCheckEyebrow: { zh: '🔍 核對卡片', en: '🔍 Card Check' },
       tellHostSee: { zh: '告訴主持人你看到什麼！', en: 'Tell the host what you see!' },
       // room.js's second check — three numbers, shuffled into a different order
@@ -1073,42 +869,6 @@
       waitingCardEyebrow: { zh: '你的祕密卡片', en: 'Your Secret Card' },
       waitingCardLead: { zh: '這張卡片是你在遊戲中的專屬畫面 — 題目、選項與操作按鈕，主持人開始之後都會直接顯示在這裡。', en: "This card is your own screen for the game — prompts, choices and buttons will all show up right here once the host gets going." },
       waitingCardKeep: { zh: '把這個分頁留著，不用重新整理。', en: 'Keep this tab open — no need to refresh.' },
-      // 🔤 Crack the Word
-      crackIdleSub: { zh: '還沒有題目 — 任何人都可以抽第一題，並自選要挑戰的長度。', en: "No word yet — anyone can deal the first one and pick the length to challenge." },
-      crackDealFirstBtn: { zh: '🔤 抽第一題', en: '🔤 Deal the first word' },
-      crackDealNextBtn: { zh: '🔤 換下一題', en: '🔤 Deal the next word' },
-      crackDealing: { zh: '發題中…', en: 'Dealing…' },
-      crackDealAnyoneSub: { zh: '誰先按都可以，接著自己選要挑戰幾個字母。', en: "Whoever taps first deals — then picks how many letters to take on." },
-      crackChooseSub: { zh: '選一個長度，開始這一輪：', en: 'Pick a length to start this round:' },
-      crackTier_short: { zh: '🟢 短字（5 字母以下）', en: '🟢 Short (≤5 letters)' },
-      crackTier_medium: { zh: '🟡 中字（6–8 字母）', en: '🟡 Medium (6–8 letters)' },
-      crackTier_long: { zh: '🔴 長字（9 字母以上）', en: '🔴 Long (9+ letters)' },
-      crackTier_phrase: { zh: '💬 片語（常用英文片語）', en: '💬 Phrases (common English phrases)' },
-      crackWaitingChooser: { zh: '⏳ 等 {name} 選擇題目長度…', en: '⏳ Waiting for {name} to choose a length…' },
-      crackWaitingChooserHost: { zh: '⏳ 等主持人選擇題目長度…', en: '⏳ Waiting for the host to choose a length…' },
-      crackExcludedLabel: { zh: '❌ 已試過、不在這個字裡：', en: '❌ Tried, not in the word:' },
-      crackYourLettersLabel: { zh: '🔤 你的字母', en: '🔤 Your letters' },
-      crackBuzzBtn: { zh: '🙋 我知道了！', en: "🙋 I've got it!" },
-      crackGuessingSub: { zh: '打出完整的答案：', en: 'Type the full word:' },
-      crackGuessPlaceholder: { zh: '輸入猜測的完整單字…', en: 'Type the full guessed word…' },
-      crackSubmitGuessBtn: { zh: '✅ 送出', en: '✅ Submit' },
-      crackCancelGuessBtn: { zh: '✖️ 取消', en: '✖️ Cancel' },
-      crackSomeoneGuessing: { zh: '⏸️ {name} 正在猜 — 等結果出來才能再搶。', en: '⏸️ {name} is guessing — wait for the result before trying again.' },
-      crackRejectedSub: { zh: '❌ 剛剛猜錯了 — 等其他人都試過一次才能再猜。', en: '❌ You just missed — wait until everyone else has tried once too.' },
-      crackResultChip: { zh: '🎉 這輪結束', en: '🎉 Round over' },
-      crackResultLine: { zh: '{name} 猜對了！答案是「{word}」— 全員 +{teamPts} 分，{name} 額外 +{bonus}（共 +{pts}）', en: '{name} got it! The word was "{word}" — everyone +{teamPts}, {name} gets +{bonus} more (+{pts} total)' },
-      crackResultLineMine: { zh: '你猜對了！答案是「{word}」— 全員 +{teamPts} 分，你額外 +{bonus}（你共 +{pts}）', en: 'You got it! The word was "{word}" — everyone +{teamPts}, you get +{bonus} more (+{pts} total for you)' },
-      crackCreditsLine: { zh: '🔤 按對字母得分：{list}', en: '🔤 Letter credit: {list}' },
-      crackYourTurnBanner: { zh: '👆 換你按字母了！', en: '👆 Your turn to press a letter!' },
-      crackWaitingTurn: { zh: '⏳ 輪到 {name} 按字母…', en: "⏳ It's {name}'s turn to press…" },
-      crackAllLettersDone: { zh: '所有字母都按完了 — 大家討論看看答案吧！', en: 'Every letter has been pressed — talk it out!' },
-      crackTurnCounter: { zh: '🔁 回合 {used}/{limit}', en: '🔁 Turn {used}/{limit}' },
-      crackLimitChip: { zh: '⏰ 回合數用完', en: '⏰ Out of turns' },
-      crackLimitResultLine: { zh: '答案是「{word}」— 全員 −{pts} 分', en: 'The word was "{word}" — everyone loses {pts}' },
-      crackAwayChip: { zh: '💤 你被標記為暫時離開', en: "💤 You're marked away" },
-      crackAwaySub: { zh: '主持人會跳過你，等你回來再把你加回輪替。', en: "The host is skipping you for now — you'll be back in the rotation once they switch you on again." },
-      crackAbortedChip: { zh: '🛑 回合已結束', en: '🛑 Round ended' },
-      crackAbortedResultLine: { zh: '主持人結束了這一輪 — 答案是「{word}」，這一輪不計分。', en: 'The host ended this round — the word was "{word}". No points awarded.' },
     });
     const pt = (key, vars) => {
       let s = I18N.t('play', key);
@@ -1135,28 +895,6 @@
       return String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
     }
 
-    /* Groups a Crack the Word tiles array (data.tiles — same {isLetter, ch}
-     * shape as crack-word-engine.js's tileLayout(), just with unrevealed
-     * letters' `ch` nulled out by the host) into per-word runs, mirroring
-     * that file's groupTiles() so a long word's tile-row wraps as a whole
-     * to the next line instead of splitting mid-word — this page doesn't
-     * load crack-word-engine.js (it's shared by all eight games), so the
-     * same small pure function is duplicated here rather than pulled in. */
-    function groupCrackTiles(tiles) {
-      const groups = [];
-      let word = null;
-      (tiles || []).forEach(t => {
-        if (t.isLetter) {
-          if (!word) { word = []; groups.push({ type: 'word', tiles: word }); }
-          word.push(t);
-        } else {
-          word = null;
-          groups.push({ type: 'gap', tile: t });
-        }
-      });
-      return groups;
-    }
-
     /* A role colour that works as a border and a 10%-tint fill is not automatically
        readable as 13px uppercase TEXT sitting on that same tint: indigo and purple
        land around 3.7:1 there. The chip keeps the role's exact colour for its shape
@@ -1170,7 +908,7 @@
        2 blue, 3 green and so on — so a player keeps the same colour whichever game the
        host switches to, and it always matches their piece on the Dare Conquest board.
        Dare Conquest itself only has 6 pieces, so slots 7-8 (lime, pink) exist purely
-       for games that allow more players, like Kangaroo Court's 8-person rooms. */
+       for games that allow more players (rooms go up to 9). */
     const NAME_COLORS = [
       '#ef4444', // 1 red
       '#4f9eff', // 2 blue
@@ -1257,7 +995,6 @@
       fitWords('.card-word', 18);          // the card check: the word IS the card
       fitWords('.taboo-target .tt-word', 18);
       fitWords('.role-box .rb-name', 16);  // You're In The Scene / Persuade Together
-      fitWords('.witness-box .wb-name', 14);
     }
 
     /* Forbidden Words shows 3 words stacked in one row each — smaller tiers than
@@ -1614,216 +1351,6 @@
       const id = latestData && latestData.voteId;
       if (!id) return;
       db.ref(`rooms/${session}/players/${token}/vote`).set({ id, choice });
-    }
-
-    /* 🔤 Crack the Word: nobody privately holds the answer here — the host tab does,
-       in memory, and judges a typed guess against it itself, so there is no clue
-       giver step to route through. Every request quotes an id the host is currently
-       offering (dealId while idle/done, chooseId while choosing, the buzz lock's own
-       id once guessing), exactly like Say It's own `vote` messages below. */
-    function crackDeal(btn) {
-      if (!db || !session || !token) return;
-      const id = latestData && latestData.dealId;
-      if (!id) return;
-      if (btn) { btn.disabled = true; btn.querySelector('.pb-label').textContent = pt('crackDealing'); }
-      db.ref(`rooms/${session}/players/${token}/vote`).set({ id, choice: 'deal' });
-    }
-    function crackChooseTier(t) {
-      if (!db || !session || !token) return;
-      const id = latestData && latestData.chooseId;
-      if (!id) return;
-      db.ref(`rooms/${session}/players/${token}/vote`).set({ id, choice: 'tier', tier: t });
-    }
-    /* a letter press quotes the current round's id, not a one-shot id of its own —
-       ownership plus "not already pressed" (checked host-side) is enough of a
-       guard, and a stale press from a round that already ended is dropped simply
-       because it quotes the wrong roundId */
-    function crackPressLetter(letter) {
-      if (!db || !session || !token) return;
-      const rid = latestData && latestData.roundId;
-      if (!rid) return;
-      db.ref(`rooms/${session}/players/${token}/vote`).set({ roundId: rid, choice: 'letter', letter });
-    }
-    function crackBuzz(btn) {
-      if (!db || !session || !token) return;
-      if (btn) btn.disabled = true;
-      db.ref(`rooms/${session}/players/${token}/vote`).set({ choice: 'buzz' });
-    }
-    function crackSubmitGuess(btn) {
-      if (!db || !session || !token) return;
-      const g = latestData && latestData.guessing;
-      if (!g || !g.mine) return;
-      const input = document.getElementById('crack-guess-input');
-      const text = input ? input.value : '';
-      if (btn) btn.disabled = true;
-      db.ref(`rooms/${session}/players/${token}/vote`).set({ id: g.id, choice: 'guess', text });
-    }
-    function crackCancelGuess(btn) {
-      if (!db || !session || !token) return;
-      const g = latestData && latestData.guessing;
-      if (!g || !g.mine) return;
-      if (btn) btn.disabled = true;
-      db.ref(`rooms/${session}/players/${token}/vote`).set({ id: g.id, choice: 'cancelGuess' });
-    }
-
-    function crackCardHTML(data) {
-      const hex = playerColor(data);
-      // the host's score-display setting (crack-the-word.html) — an old host
-      // tab that never sent this field falls back to 'individual', today's
-      // original per-seat-only leaderboard, so nothing changes for it.
-      // 'teamContrib' packs the total and this seat's own number onto one
-      // line rather than the total plus a full everyone-sees-everyone board
-      // (that full board is what 'individual' still shows below) — a card
-      // only has one viewer, so there's no one else's number worth taking
-      // up a whole extra block for here.
-      const scoreMode = data.scoreDisplayMode || 'individual';
-      const teamTotal = scoreMode === 'team' ? `
-        <div class="crack-team-total">
-          <span class="ctt-label">${pt('crackTeamTotalLabel')}</span>
-          <span class="ctt-score">${data.teamTotal || 0}</span>
-        </div>` : scoreMode === 'teamContrib' ? `
-        <div class="crack-team-total">
-          <span class="ctt-label">${pt('crackTeamTotalLabel')}</span>
-          <span class="ctt-score">${data.teamTotal || 0}</span>
-          <span class="ctt-sep">·</span>
-          <span class="ctt-label">${pt('crackMyContribLabel')}</span>
-          <span class="ctt-score">${data.myScore || 0}</span>
-        </div>` : '';
-      const board = scoreMode === 'individual' && Array.isArray(data.board) && data.board.length ? `
-        <div class="crack-board" style="--me:${hex};--me-text:${chipInk(hex)}">
-          <span class="cwb-hdr">${pt('standings')}</span>
-          <div class="cwb-rows">${data.board.map(r => `
-            <div class="cwb-row${r.me ? ' is-me' : ''}">
-              <span class="cwb-name">${esc(r.n || '')}</span>
-              <span class="cwb-pts">${r.p || 0}</span>
-            </div>`).join('')}</div>
-        </div>` : '';
-      const shell = inner => `<div class="secret-card theme-crack${data.state === 'playing' ? '' : ' is-idle-glow'}">${nameBanner(data)}${inner}${teamTotal}${board}</div>`;
-      const tierEmoji = { short: '🟢', medium: '🟡', long: '🔴', phrase: '💬' };
-
-      // marked away by the host — overrides every other state, same as Say
-      // It Without Saying It's own away card. No role here is worth keeping
-      // this card showing (crack-the-word.html has already resolved whatever
-      // consonants this seat still owned the instant they went away, see
-      // toggleAway()), so there's nothing left for this card to do either
-      if (data.away) {
-        return shell(`
-          <span class="pick-chip" style="color:${chipInk('#64748b')};border-color:#64748b55;background:rgba(100,116,139,.12)">${pt('crackAwayChip')}</span>
-          <span class="pick-sub">${pt('crackAwaySub')}</span>`);
-      }
-
-      if (data.state === 'choosing') {
-        if (data.isChooser) {
-          return shell(`
-            <span class="pick-sub">${pt('crackChooseSub')}</span>
-            <div class="pick-row">
-              ${(data.tierOptions || []).map(o => `
-                <button class="pick-btn" onclick="crackChooseTier('${o.tier}')">
-                  <span class="pb-key">${tierEmoji[o.tier] || '🔤'}</span>
-                  <span class="pb-label">${pt('crackTier_' + o.tier)} · ${o.pool}</span>
-                </button>`).join('')}
-            </div>`);
-        }
-        return shell(`<span class="pick-sub">${data.chooserName ? pt('crackWaitingChooser', { name: esc(data.chooserName) }) : pt('crackWaitingChooserHost')}</span>`);
-      }
-
-      if (data.state === 'playing') {
-        const tiles = groupCrackTiles(data.tiles).map(seg => {
-          if (seg.type === 'gap') {
-            return `<span class="crack-tile is-static">${seg.tile.ch === ' ' ? '' : esc(seg.tile.ch || '')}</span>`;
-          }
-          const inner = seg.tiles.map(t => t.ch ? `<span class="crack-tile is-revealed">${esc(t.ch)}</span>` : `<span class="crack-tile"></span>`).join('');
-          return `<span class="crack-word">${inner}</span>`;
-        }).join('');
-        const excludedRow = data.excluded && data.excluded.length
-          ? `<span class="crack-excluded">${pt('crackExcludedLabel')} ${data.excluded.join(' · ')}</span>` : '';
-        // one merged grid, visually identical buttons — vowels have no
-        // owner (see crack-the-word.html's pressLetter, myLetters below
-        // only ever lists this seat's own consonants) but pressing either
-        // kind of letter needs data.myTurn all the same now, so a single
-        // clickable rule covers both
-        const merged = (data.myLetters || []).concat(data.vowels || []).sort((a, b) => a.letter.localeCompare(b.letter));
-        const letters = merged.map(l => {
-          const clickable = data.myTurn && !l.pressed;
-          return `<button class="crack-letter-btn${l.pressed ? (l.correct ? ' is-correct' : ' is-wrong') : ''}"${clickable ? '' : ' disabled'} onclick="crackPressLetter('${l.letter}')">${esc(l.letter)}</button>`;
-        }).join('');
-        const lettersBlock = merged.length ? `
-          <div class="crack-letters">
-            <span class="cw-letters-label">${pt('crackYourLettersLabel')}</span>
-            <div class="crack-letter-row">${letters}</div>
-          </div>` : '';
-        // whose turn it is to press, and the shared turn budget — the same
-        // info the host's own screen shows, since none of it is secret
-        const turnFrac = data.turnLimit ? (data.turnsUsed || 0) / data.turnLimit : 0;
-        const turnWho = data.turnSeat != null
-          ? (data.myTurn ? pt('crackYourTurnBanner') : pt('crackWaitingTurn', { name: esc(data.turnName || '') }))
-          : pt('crackAllLettersDone');
-        const turnBlock = `
-          <div class="crack-turnbar${data.myTurn ? ' is-mine' : ''}">
-            <span>${turnWho}</span>
-            ${data.turnLimit ? `<span class="crack-turn-count${turnFrac >= .8 ? ' is-low' : ''}">${pt('crackTurnCounter', { used: data.turnsUsed || 0, limit: data.turnLimit })}</span>` : ''}
-          </div>`;
-
-        let buzzBlock;
-        if (data.guessing && data.guessing.mine) {
-          buzzBlock = `
-            <div class="crack-guess-box">
-              <span class="pick-sub">${pt('crackGuessingSub')}</span>
-              <input type="text" class="crack-guess-input" id="crack-guess-input" placeholder="${pt('crackGuessPlaceholder')}">
-              <div class="pick-row">
-                <button class="crack-guess-submit" onclick="crackSubmitGuess(this)">${pt('crackSubmitGuessBtn')}</button>
-                <button class="crack-guess-cancel" onclick="crackCancelGuess(this)">${pt('crackCancelGuessBtn')}</button>
-              </div>
-            </div>`;
-        } else if (data.guessing) {
-          buzzBlock = `<span class="pick-sub">${pt('crackSomeoneGuessing', { name: esc(data.guessing.name || '') })}</span>`;
-        } else if (data.rejected) {
-          buzzBlock = `<span class="pick-sub">${pt('crackRejectedSub')}</span>`;
-        } else if (data.canBuzz) {
-          buzzBlock = `
-            <button class="crack-buzz" onclick="crackBuzz(this)">
-              <span class="pb-key">🙋</span><span class="pb-label">${pt('crackBuzzBtn')}</span>
-            </button>`;
-        } else {
-          buzzBlock = '';
-        }
-
-        return shell(`
-          <div class="crack-tiles">${tiles}</div>
-          ${turnBlock}
-          ${excludedRow}
-          ${lettersBlock}
-          ${buzzBlock}
-        `);
-      }
-
-      // idle or done: between rounds, every card carries the deal button —
-      // a fresh room with no round yet looks the same as one that just finished
-      const isDone = data.state === 'done' && data.result;
-      const resultBlock = !isDone ? '' : data.result.aborted ? `
-        <div class="crack-result">
-          <span class="pick-chip" style="color:#fbbf24;border-color:#fbbf2455;background:rgba(251,191,36,.1)">${pt('crackAbortedChip')}</span>
-          <span class="pick-text">${pt('crackAbortedResultLine', { word: esc(data.result.word || '') })}</span>
-        </div>` : data.result.limitReached ? `
-        <div class="crack-result">
-          <span class="pick-chip" style="color:#fbbf24;border-color:#fbbf2455;background:rgba(251,191,36,.1)">${pt('crackLimitChip')}</span>
-          <span class="pick-text">${pt('crackLimitResultLine', { word: esc(data.result.word || ''), pts: data.result.penalty || 0 })}</span>
-          ${data.result.letterCredits && data.result.letterCredits.length ? `<span class="pick-sub">${pt('crackCreditsLine', { list: data.result.letterCredits.map(c => `${esc(c.name)} (${esc(c.letter)})`).join('、') })}</span>` : ''}
-        </div>` : `
-        <div class="crack-result">
-          <span class="pick-chip" style="color:${chipInk('#3b82f6')};border-color:#3b82f655;background:rgba(59,130,246,.1)">${pt('crackResultChip')}</span>
-          <span class="pick-text">${data.result.mine
-            ? pt('crackResultLineMine', { word: esc(data.result.word || ''), teamPts: data.result.teamPts || 0, bonus: data.result.solverBonus || 0, pts: data.result.solverPts || 0 })
-            : pt('crackResultLine', { name: esc(data.result.solverName || ''), word: esc(data.result.word || ''), teamPts: data.result.teamPts || 0, bonus: data.result.solverBonus || 0, pts: data.result.solverPts || 0 })}</span>
-          ${data.result.letterCredits && data.result.letterCredits.length ? `<span class="pick-sub">${pt('crackCreditsLine', { list: data.result.letterCredits.map(c => `${esc(c.name)} (${esc(c.letter)})`).join('、') })}</span>` : ''}
-        </div>`;
-      const idleSub = !isDone ? `<span class="pick-sub">${pt('crackIdleSub')}</span>` : '';
-      const dealBtn = data.canDeal ? `
-        <button class="crack-deal" onclick="crackDeal(this)">
-          <span class="pb-key">🔤</span><span class="pb-label">${pt(isDone ? 'crackDealNextBtn' : 'crackDealFirstBtn')}</span>
-        </button>
-        <span class="pick-sub">${pt('crackDealAnyoneSub')}</span>` : '';
-      return shell(`${resultBlock}${idleSub}${dealBtn}`);
     }
 
     /* 🙊 Say It Without Saying It: everything happens on the cards — the host screen only keeps
@@ -2315,139 +1842,6 @@
         ${buzzArea}`);
     }
 
-    /* ⚖️ Kangaroo Court: the jury's vote (twice a case — a secret pre-vote, then a
-       final vote after arguments) is the only thing a card writes back. Two distinct
-       fields, not one shared "vote" field like the other games use, because both
-       values have to survive to Reveal at the same time to compute who flipped. */
-    function submitKcVote(field, id, choice) {
-      if (!db || !session || !token || !id) return;
-      db.ref(`rooms/${session}/players/${token}/${field}`).set({ id, choice });
-    }
-
-    /* Moving the trial on is one tap from whoever holds the current phase — it quotes
-       the stepId the host published for this seat, and the host mints a new one on
-       every phase change, so a tap from the previous step is simply dropped. Same
-       one-shot shape as the next-prompt request, on its own field. */
-    let kcStepSentId = '';
-    let kcStepSentAt = 0;
-    function kcStep(btn) {
-      if (!db || !session || !token) return;
-      const id = latestData && latestData.stepId;
-      if (!id) return;
-      kcStepSentId = id;
-      kcStepSentAt = Date.now();
-      if (btn) { btn.disabled = true; const l = btn.querySelector('.pb-label'); if (l) l.textContent = pt('kcStepSending'); }
-      setTimeout(tryRenderCard, NEXT_STALL_MS + 200);
-      db.ref(`rooms/${session}/players/${token}/kcStep`).set({ id });
-    }
-    const KC_STEP_LABEL = {
-      prevote: 'kcStepPrevote', prosecution: 'kcStepProsecution', 'prosecution-witness': 'kcStepProsecutionWitness',
-      defense: 'kcStepDefense', 'defense-witness': 'kcStepDefenseWitness', cross: 'kcStepCross',
-      finalvote: 'kcStepFinalvote', reveal: 'kcStepReveal',
-    };
-    // one icon per step, on the button's key — the "don't wait" fallbacks and the
-    // ruling carry their own, everything else is a plain "done"
-    const KC_STEP_ICON = { prevote: '⚔️', finalvote: '⚖️', reveal: '🧑‍⚖️' };
-    /* the "I'm done" button for the seat that holds this phase; nothing for anyone else */
-    function kcStepBlock(data, hex) {
-      if (!data.stepId || !KC_STEP_LABEL[data.phase]) return '';
-      const nx = `style="--nx:${hex}"`;
-      const waiting = kcStepSentId === data.stepId;
-      if (waiting && Date.now() - kcStepSentAt < NEXT_STALL_MS) {
-        return `<button class="next-btn" ${nx} disabled><span class="pb-key">⏳</span><span class="pb-label">${pt('kcStepSending')}</span></button>`;
-      }
-      const sub = data.stepAnyLawyer ? pt('kcStepEitherSide') : pt('kcStepYours');
-      return `
-        <button class="next-btn" ${nx} onclick="kcStep(this)">
-          <span class="pb-key">${KC_STEP_ICON[data.phase] || '✅'}</span><span class="pb-label">${pt(KC_STEP_LABEL[data.phase])}</span>
-        </button>
-        <span class="pick-sub">${sub}</span>
-        ${waiting ? `<span class="next-warn">${pt('nextNoHost')}</span>` : ''}`;
-    }
-
-    function kangarooCardHTML(data) {
-      // the next-case gate (next-round.js): "draw the first charge" before the first
-      // case, "next case" once the verdict has been delivered, with the shared countdown
-      const nextCase = nextBlock(data, { hex: '#e94560', emoji: '⚖️', first: 'kcFirstCase', next: 'kcNextCase' });
-      if (!data.case) {
-        return `<div class="secret-card theme-kangaroo is-idle-glow">${nameBanner(data)}<span class="pick-sub">${nextCase ? pt('kcIdleNote') : pt('waitingNextCase')}</span>${nextCase}</div>`;
-      }
-      const role = data.role;
-      // a juror called to the stand gets the gold "witness" treatment on top of
-      // whatever their base role (always jury) would otherwise show
-      const roleHex = data.isWitness ? '#eab308' : ({ judge: '#8b5cf6', defendant: '#ef4444', prosecutor: '#f97316', defense: '#3b82f6', jury: '#a78bfa' }[role] || '#e94560');
-      const roleLabel = data.isWitness ? pt('witnessRole') : ({ judge: pt('judgeRole'), defendant: pt('defendantRole'), prosecutor: pt('prosecutorRole'), defense: pt('defenseRole'), jury: pt('juryRole') }[role] || '');
-      const chip = `<span class="pick-chip" style="color:${chipInk(roleHex)};border-color:${roleHex}55;background:${roleHex}1a">${roleLabel}</span>`;
-      const step = kcStepBlock(data, roleHex);
-      const shell = inner => `<div class="secret-card theme-kangaroo" style="border-color:${roleHex};box-shadow:0 0 60px ${roleHex}2e">${nameBanner(data)}${chip}${inner}${step}${nextCase}</div>`;
-
-      // the verdict, once revealed, stays on screen through the Judge's Ruling
-      // ceremony too (which now comes right after it) — it doesn't disappear just
-      // because the flow moved on; judgment only swaps in the ceremonial sub-line
-      if ((data.phase === 'reveal' || data.phase === 'judgment') && data.result) {
-        const r = data.result;
-        const verdictLine = r.verdict === 'notguilty' ? pt('notGuiltyVerdict') : pt('guiltyVerdict');
-        if (data.phase === 'judgment') {
-          const judgeLine = role === 'judge'
-            ? `<span class="pick-sub">${pt('deliverRuling')}</span>`
-            : `<span class="pick-sub">${pt('deliveringVerdict', { name: esc(data.judgeName || 'The Judge') })}</span>`;
-          return shell(`<span class="pick-text">${verdictLine}</span>${judgeLine}`);
-        }
-        const flipLine = r.flip === 'toNotGuilty' ? `<span class="pick-sub">${pt('flippedNotGuilty')}</span>`
-                        : r.flip === 'toGuilty' ? `<span class="pick-sub">${pt('flippedGuilty')}</span>` : '';
-        return shell(`<span class="pick-text">${verdictLine}</span>${flipLine}`);
-      }
-
-      if (data.phase === 'prevote' || data.phase === 'finalvote') {
-        if (role !== 'jury') {
-          const progress = data.votes ? `<span class="pick-sub">${pt('kcVotesSoFar', { done: data.votes.done, total: data.votes.total })}</span>` : '';
-          return shell(`<span class="pick-sub">${data.phase === 'finalvote' ? pt('juryVotingFinal') : pt('juryVotingOnce')}</span>${progress}`);
-        }
-        const field = data.phase === 'prevote' ? 'kcPrevote' : 'kcFinalvote';
-        const id = data.phase === 'prevote' ? data.prevoteId : data.finalVoteId;
-        const mine = data[field] && id && data[field].id === id ? data[field].choice : null;
-        return shell(`
-          <span class="pick-sub">${data.phase === 'prevote' ? pt('prevoteSecret') : pt('finalVoteChance')}</span>
-          <div class="pick-row">
-            <button class="pick-btn${mine === 'guilty' ? ' picked' : ''}"${mine === 'guilty' ? ' style="color:#ef4444;background:#ef44441f"' : ''} onclick="submitKcVote('${field}','${id}','guilty')">
-              <span class="pb-key">🚨</span><span class="pb-label">${pt('guiltyBtn')}</span>
-            </button>
-            <button class="pick-btn${mine === 'notguilty' ? ' picked' : ''}"${mine === 'notguilty' ? ' style="color:#22c55e;background:#22c55e1f"' : ''} onclick="submitKcVote('${field}','${id}','notguilty')">
-              <span class="pb-key">✅</span><span class="pb-label">${pt('notGuiltyBtn')}</span>
-            </button>
-          </div>`);
-      }
-
-      if (data.phase === 'prosecution-witness' || data.phase === 'defense-witness') {
-        const callingRole = data.phase === 'prosecution-witness' ? 'prosecutor' : 'defense';
-        if (data.isWitness && data.witnessCard) {
-          return shell(`
-            <div class="witness-box">
-              <span class="wb-name">${esc(data.witnessCard.emoji)} ${esc(data.witnessCard.name)}</span>
-              <span class="wb-evidence">${esc(data.witnessCard.evidence)}</span>
-            </div>
-            <span class="pick-sub">${pt('improviseAnswers')}</span>`);
-        }
-        if (role === callingRole) {
-          return shell(`<span class="pick-text">${pt('questionWitness')}</span><span class="pick-sub">${pt('onTheStand', { name: esc(data.witnessJurorName || 'Someone') })}</span>`);
-        }
-        return shell(`<span class="pick-sub">${pt('testifying', { name: esc(data.witnessJurorName || 'Someone') })}</span>`);
-      }
-      if (data.phase === 'prosecution') {
-        if (role === 'prosecutor') return shell(`<span class="pick-text">${pt('floorYoursCase')}</span>`);
-        return shell(`<span class="pick-sub">${pt('speakingProsecutor', { name: esc(data.prosecutorName || 'The Prosecutor') })}</span>`);
-      }
-      if (data.phase === 'defense') {
-        if (role === 'defense') return shell(`<span class="pick-text">${pt('floorYoursDefend')}</span>`);
-        return shell(`<span class="pick-sub">${pt('speakingDefense', { name: esc(data.defenseName || 'The Defense') })}</span>`);
-      }
-      if (data.phase === 'cross') {
-        if (role === 'defendant') return shell(`<span class="pick-text">${pt('answerEveryQ')}</span>`);
-        if (role === 'prosecutor' || role === 'defense') return shell(`<span class="pick-text">${pt('askQuestion', { name: esc(data.defendantName || 'the defendant') })}</span>`);
-        return shell(`<span class="pick-sub">${pt('watchingCross')}</span>`);
-      }
-      return shell(`<span class="pick-sub">${pt('waitingGeneric')}</span>`);
-    }
 
     /* one shared link per player works for every game — this page just renders
        whichever game's data is currently sitting at rooms/{session}/players/{token} */
@@ -2614,11 +2008,9 @@
           </div>`;
         return;
       }
-      if (data.game === 'crack') { el.innerHTML = crackCardHTML(data); return; }
       // paint after the markup lands so the clock gets its colour on the first frame,
       // not only on the next tick
       if (data.game === 'taboo') { el.innerHTML = tabooCardHTML(data); paintTabooTimer(); return; }
-      if (data.game === 'kangaroo') { el.innerHTML = kangarooCardHTML(data); return; }
       showError('waitingStartGame', data);
     }
 
@@ -2696,7 +2088,7 @@
        * it the moment the phone went to sleep, while every other player who
        * never left the app moves on normally — this is the exact "some
        * cards are on the old round, others already moved to the new one"
-       * symptom reported for Crack the Word, and it isn't specific to that
+       * symptom reported once, and it isn't specific to any one
        * game (every game's card goes through this same listener). Rather
        * than trust the SDK to have already caught up, force one fresh read
        * the instant the tab is looked at again; it's a no-op if the value

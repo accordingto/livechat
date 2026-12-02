@@ -990,7 +990,7 @@
        as difficulty/banned words: a setting change only affects the NEXT deal), so
        marking the CURRENT clue giver or referee away does not cut their turn short —
        the host still ends that with the existing "End turn" button if they need to.
-       Persisted the same way Kangaroo Court keeps judgeEnabled: via ROOM.setExtra(),
+       Persisted via ROOM.setExtra(),
        in the shared room session, so it survives a reload of this tab.
        Turning it ON does reach the score, though (see toggleAway()): the seat's score
        is zeroed on the spot and it's permanently barred from the catch-up bonus for
@@ -1471,8 +1471,7 @@
       document.getElementById('fb-warning').classList.toggle('hidden', ROOM.enabled);
     }
     renderFbWarning();
-    // away and tempNames live in the same shared room-session blob Kangaroo Court
-    // keeps judgeEnabled in (see ROOM.setExtra), so both survive a reload of this tab
+    // away and tempNames live in the shared room-session blob (see ROOM.setExtra), so both survive a reload of this tab
     const savedAway = ROOM.getExtra('away');
     away = Array.isArray(savedAway) ? savedAway.map(Boolean) : [];
     const savedTempNames = ROOM.getExtra('tempNames');

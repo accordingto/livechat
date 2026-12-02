@@ -114,8 +114,6 @@ def readme_lines(tabs):
         'scene': 'a_label～f_label 是六個角色名，a_hint～f_hint 是演法提示',
         'conquest': 'type 是五大類型，cat 是這題自己的小標題，seconds 一律 45',
         'conquestTruth': '欄位與大冒險相同',
-        'kangaroo': 'charge 會接在「The defendant is charged with…」後面',
-        'kangarooWitness': 'name 是證人角色名，evidence 是他帶來的一句證詞',
         'forbidden': '不是遊戲：發完連結後用來核對誰拿到哪張卡的日常單字',
     }
     for t in tabs:

@@ -112,7 +112,7 @@ const ROOM = (() => {
       const merged = (prev.names || []).slice();
       for (let i = 0; i < count; i++) merged[i] = names[i] || '';
       // spread prev: other games keep their own keys in this shared blob
-      // (Kangaroo Court stores judgeEnabled), and dropping them silently
+      // (Say It stores away / tempNames), and dropping them silently
       // resets their settings the next time the host switches back
       localStorage.setItem(STORAGE_PREFIX + sessionCode, JSON.stringify(
         Object.assign({}, prev, { tokens, playerCount: count, names: merged })));
@@ -120,8 +120,8 @@ const ROOM = (() => {
     } catch (e) { /* private browsing — links still work for this session */ }
   }
 
-  /* a game's own setting, parked in the same shared session blob (Kangaroo Court keeps
-     judgeEnabled here). Reading and writing it through room.js is what stops another
+  /* a game's own setting, parked in the same shared session blob (Say It Without Saying It
+     keeps away / tempNames here). Reading and writing it through room.js is what stops another
      game's save from quietly dropping it. */
   function setExtra(key, value) {
     try {
@@ -516,7 +516,7 @@ const ROOM = (() => {
        game passing `hideSetup: true` skips re-building all of it here and
        only keeps what it actually still needs: any real per-game control
        (`actionsHTML` — e.g. Say It Without Saying It's own Deal button, `extraRowHTML` —
-       e.g. Kangaroo Court's Judge toggle) and, once there's something worth
+       a per-game toggle row) and, once there's something worth
        showing, a compact read-only roster (see renderCompact()) — nothing a
        host would call "setup," just the answer the game wants them to see
        next to each name (a role, a vote, a pick). */
@@ -974,10 +974,10 @@ const ROOM = (() => {
       tokens = saved.tokens.slice();
       names = (saved.names || []).slice();
       // hideSetup pages don't own the room's player count — index.html's Step 1
-      // does. Clamping it into *this* game's own counts range (e.g. Kangaroo
-      // Court's 4-9) and then letting ensureTokens()/save() below persist that
+      // does. Clamping it into *this* game's own counts range (e.g. a game
+      // that needs 4-9) and then letting ensureTokens()/save() below persist that
       // clamped number would silently overwrite the host's real setting (a room
-      // set to 3 on Step 1 would come back as 4 after visiting Kangaroo Court).
+      // set to 3 on Step 1 would come back as 4 after visiting such a game).
       // Only the setup page itself — the one with real count buttons — should
       // ever normalize an out-of-range saved count.
       if (saved.playerCount) count = cfg.hideSetup ? saved.playerCount : clampCount(saved.playerCount);

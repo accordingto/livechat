@@ -151,13 +151,6 @@ def ser(key, rows):
                      ', '.join(q(f) for f in r['forbidden']))
                   for r in by[lv]]
 
-    elif key == 'kangaroo':
-        L += ['    { emoji: %s, charge: %s },' % (q(r['emoji']), qd(r['charge'])) for r in rows]
-
-    elif key == 'kangarooWitness':
-        L += ['    { emoji: %s, name: %s, evidence: %s },'
-              % (q(r['emoji']), q(r['name']), q(r['evidence'])) for r in rows]
-
     else:
         raise SystemExit('不認得的資料集：' + key)
     return L

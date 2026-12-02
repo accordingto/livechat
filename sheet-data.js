@@ -1,7 +1,7 @@
 /*
  * sheet-data.js — 讓 game-data.js 的題庫可以改成從一份 Google Sheet 讀取。
  *
- * 兩個角色，同一支檔案，八款遊戲頁與 index.html 都會載入（一定要排在
+ * 兩個角色，同一支檔案，六款遊戲頁與 index.html 都會載入（一定要排在
  * game-data.js 之後）：
  *
  *   1. 載入即套用。每一頁開啟時 apply() 會把 localStorage 裡上次成功抓下來
@@ -13,7 +13,7 @@
  *
  * 失敗一律退回預設，而且是**逐個資料集**退：Google 連不上、某個分頁不存在、
  * 某個分頁欄位對不上、某個分頁是空的——這些都只影響那一個資料集，其餘抓成功
- * 的照樣套用。整份抓不到就是八款遊戲全部照原本的預設題庫跑，主持人不會開天窗。
+ * 的照樣套用。整份抓不到就是六款遊戲全部照原本的預設題庫跑，主持人不會開天窗。
  *
  * 讀法是 Google 的 gviz CSV 端點（試算表要設成「知道連結的人皆可檢視」）：
  *   https://docs.google.com/spreadsheets/d/{ID}/gviz/tq?tqx=out:csv&sheet={分頁名}
@@ -103,18 +103,6 @@
       required: ['text'],
       build: r => ({ type: r.type, cat: r.cat, text: r.text, seconds: num(r.seconds, 45) }),
     },
-    kangaroo: {
-      tab: 'Kangaroo Court - Charges',
-      cols: ['emoji', 'charge'],
-      required: ['charge'],
-      build: r => ({ emoji: r.emoji || '⚖️', charge: r.charge }),
-    },
-    kangarooWitness: {
-      tab: 'Kangaroo Court - Witnesses',
-      cols: ['emoji', 'name', 'evidence'],
-      required: ['name', 'evidence'],
-      build: r => ({ emoji: r.emoji || '🕵️', name: r.name, evidence: r.evidence }),
-    },
     forbidden: {
       /* 不是一款遊戲，是 room.js 發連結後那顆「🔍 Send Card Check」用的核對字 */
       tab: 'Card Check',
@@ -135,9 +123,9 @@
      程式碼（實測 `<img src=x onerror=…>` 真的會跑）。這裡在「解析的當下」
      就把 < 與 > 拿掉，讓題目一律是純文字。
      為什麼是拿掉而不是轉義成 &lt;：消費端三種寫法都有——`play.html`
-     自己會 esc()（轉義過的字串再轉一次會變成 &amp;lt;）、`kangaroo-court.html`
-     用 textContent（會把 &lt; 原封不動印出來）、其餘頁面直接 innerHTML。
-     只有「純文字、不含 < >」這一種形式在三種寫法下都正確。
+     自己會 esc()（轉義過的字串再轉一次會變成 &amp;lt;）、有些地方用
+     textContent（會把 &lt; 原封不動印出來）、其餘頁面直接 innerHTML。
+     只有「純文字、不含 < >」這一種形式在每種寫法下都正確。
      也不是只擋惡意：題目裡打一個 `cats < dogs` 的 < 一樣會讓版面解析錯亂。 */
   const clean = v => String(v == null ? '' : v).replace(/[<>]/g, '').trim();
 
@@ -148,7 +136,7 @@
 
   /* ── CSV ──
      自己寫一個而不是用 split(',')：題目裡本來就有逗號、引號與換行
-     （例如 kangaroo 的罪名幾乎每條都有逗號），split 會把它們切爛。 */
+     （例如大冒險與兩難情境幾乎每條都有逗號），split 會把它們切爛。 */
   function parseCSV(text) {
     const rows = [];
     let row = [], field = '', quoted = false;

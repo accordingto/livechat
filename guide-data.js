@@ -141,54 +141,6 @@ const GAME_GUIDES = {
     ],
   },
 
-  /* ══════════════════ 🔤 Crack the Word ══════════════════ */
-  crack: {
-    players: { zh: '2–9 人', en: '2–9 players' },
-    tagline: {
-      zh: '26 個字母分給全場，一起按出一個沒有人一開始就知道的單字。',
-      en: 'The alphabet is split across the room — piece the word together with letters nobody starts out knowing.',
-    },
-    sections: [
-      { icon: '🎯', title: GUIDE_TITLES.what, paragraphs: [
-        { zh: '沿用 Say It Without Saying It 的同一個 700 字題庫，但沒有人私下知道答案：單字先變成一排空格，26 個字母平均分給全場玩家，按對的字母才會揭曉。',
-          en: "Uses the same 700-word deck as Say It Without Saying It, but nobody privately knows the answer: the word starts as a row of blanks, the 26 letters are split evenly across the room, and only a correct press reveals one." },
-      ]},
-      { icon: '🕹️', title: GUIDE_TITLES.how, steps: [
-        { zh: `任何人在自己卡片上按 ${B('is-accent', '🔤 抽第一題')} 都能開局 — 接著自選要挑戰幾個字母，這一步每輪都要重選，不是設定一次就好。`,
-          en: `Anyone taps ${B('is-accent', '🔤 Deal the first word')} on their own card — then picks how many letters to take on. That choice is made fresh every round, not set once at the start.` },
-        { zh: `每個人卡片上都有自己分到的字母按鈕。按下自己手上的字母，它就會出現在所有人卡片的空格裡——按對的人 +1 分。`,
-          en: `Everyone's card carries their own slice of the alphabet as buttons. Pressing one reveals it in the blanks on every card — a correct press is worth +1.` },
-        { zh: `想到答案就按 ${B('is-green', '🙋 我知道了！')}，打出完整單字送出。一次只有一個人在猜；猜對算分、幾個字母都沒揭曉也一樣算分（愈早猜中分數愈高）。`,
-          en: `Think you know it? Tap ${B('is-green', "🙋 I've got it!")} and type the full word. One guess at a time — getting it right scores, and scores more the fewer letters were already up.` },
-        { zh: '猜錯的人要等這輪其他人都各猜錯一次，才會整批重新開放搶答。',
-          en: 'A wrong guess locks that player out until everyone else has also missed once this round.' },
-      ]},
-      { icon: '📱', title: { zh: '每支手機看到的不一樣', en: 'What each phone shows' },
-        phones: [
-          { caption: { zh: '🔀 選長度', en: '🔀 Choosing a length' },
-            card: { name: 'Dan', color: 4,
-                    sub: { zh: '選一個長度，開始這一輪：', en: 'Pick a length to start this round:' },
-                    buttons: [
-                      { label: { zh: '🟢 短字（5 字母以下）', en: '🟢 Short (≤5 letters)' }, cls: 'is-choice' },
-                      { label: { zh: '🔴 長字（9 字母以上）', en: '🔴 Long (9+ letters)' }, cls: 'is-choice' },
-                    ] } },
-          { caption: { zh: '🔤 猜題中', en: '🔤 Mid-round' },
-            card: { name: 'Amy', color: 1,
-                    word: { zh: '_ A _ _', en: '_ A _ _' },
-                    sub: { zh: '🔤 你的字母：K · A · N · Q', en: '🔤 Your letters: K · A · N · Q' },
-                    buttons: [{ label: { zh: "🙋 我知道了！", en: "🙋 I've got it!" }, cls: 'is-green' }] } },
-        ],
-        note: { zh: '空格與已揭曉的字母，全場每張卡片都看得到——這不是祕密。祕密只有主持人畫面上完全不會出現的原始單字本身，連主持人自己也判斷不出來，猜對猜錯全靠主持人頁自己比對。',
-                en: "The blanks and whatever's already been revealed are visible on every card — that part was never secret. The only thing that stays hidden is the plain word itself, which never reaches this shared screen either; a typed guess is checked against it automatically." } },
-      { icon: '💡', title: GUIDE_TITLES.tips, tips: [
-        { zh: '整局不用碰主持人畫面：開局、選長度、按字母、搶答、判定全部在卡片上。手機臨時故障時，這個畫面上也有一樣的按鈕可以代按。',
-          en: "You never have to touch this screen: dealing, choosing a length, pressing letters, buzzing and judging all happen on the cards. The same controls are mirrored here as a fallback if a phone drops out." },
-        { zh: '字母不是猜的人才看得到——每個人分到的字母裡，大約只有幾個真的在單字裡，其餘按了會直接顯示「不在裡面」，這本身就是線索。',
-          en: "The letters someone holds aren't hand-picked to be useful — most of the alphabet isn't in any given word, so a lot of presses will come back \"not in it,\" and that's useful information too." },
-      ]},
-    ],
-  },
-
   /* ══════════════════════ 🔥 Pick a Side! ══════════════════════ */
   hottake: {
     players: { zh: '2–9 人', en: '2–9 players' },
@@ -490,76 +442,6 @@ const GAME_GUIDES = {
       ]},
     ],
   },
-
-  /* ══════════════════════ ⚖️ Kangaroo Court ══════════════════════ */
-  kangaroo: {
-    players: { zh: '4–9 人', en: '4–9 players' },
-    tagline: {
-      zh: '一位玩家因為一條荒謬的罪名受審，檢辯雙方輪流出招，陪審團前後秘密投兩次票。',
-      en: 'One player stands trial on a ridiculous charge while the jury votes in secret, twice.',
-    },
-    sections: [
-      { icon: '🎯', title: GUIDE_TITLES.what, paragraphs: [
-        { zh: '陪審團在聽證前後各投一次票，兩票都保密，最後一起公布並標出誰被說服而翻票。這款遊戲不計分。',
-          en: 'The jury votes before and after the arguments. Both stay hidden until the reveal, which shows who flipped. Nothing is scored.' },
-      ]},
-      { icon: '🕹️', title: GUIDE_TITLES.how, steps: [
-        { zh: `任何一位玩家在自己的卡片上按 ${B('is-accent', '⚖️ 抽第一條罪名')} 就開庭（角色隨機發）；你畫面上的 ${B('status-line', '⚖️ 抽一條罪名')} 是備援。陪審團先在卡片上秘密投第一次票，全部投完就自動進入下一步。`,
-          en: `Any player taps ${B('is-accent', '⚖️ Draw the first charge')} on their own card to open court (roles are dealt at random); ${B('status-line', '⚖️ Draw a Charge')} on your screen is the backup. The jury casts its secret pre-vote on their cards, and the trial moves on by itself once they all have.` },
-        { zh: `檢察官陳述 → 傳喚檢方證人 → 辯護律師答辯 → 傳喚辯方證人（證人從陪審團裡隨機抽，並拿到一張證人卡）。每一步都由正在發言的那一方在自己的卡片上按 ${B('is-accent', '✅ 我講完了')} 推進，不用回頭看你。`,
-          en: `Prosecution speaks, calls a witness; defense answers, calls a witness. Witnesses are drawn from the jury and handed a card. Whoever has the floor ends their own step by tapping ${B('is-accent', '✅ Done')} on their card — nobody has to look at you.` },
-        { zh: '交互詰問：雙方輪流問被告，被告必須回答每一題。法官（沒有法官時檢辯任一方）在卡片上按「詰問結束」進入最終投票。',
-          en: 'Cross-examination: both sides question the defendant, who must answer everything. The Judge (either lawyer when there is no Judge) taps "Close questioning" on their card to open the final vote.' },
-        { zh: `陪審團投最終票，全部投完就自動揭曉判決；有法官的局再由法官按一下進入宣判。判決之後任何人按 ${B('is-accent', '⚖️ 下一個案件')}，所有卡片一起跑五秒倒數再開下一案。你的狀態鈕仍然可以推進每一步，按錯可以用 ${B('kc-back-btn', '⬅️ 回上一步')} 退回。`,
-          en: `The jury votes again, and the verdict reveals itself once they all have; with a Judge, one tap on the Judge's card moves to the ruling. After that anyone taps ${B('is-accent', '⚖️ Next case')} and every card runs a five-second countdown before the next case. Your status button can still drive any step, and ${B('kc-back-btn', '⬅️ Previous Step')} undoes a misfire.` },
-      ]},
-      { icon: '📱', title: { zh: '玩家手機上會看到什麼', en: 'What players see on their phones' },
-        phones: [
-          { caption: { zh: '👥 陪審團投票', en: '👥 A juror voting' },
-            card: { name: 'Amy', color: 1,
-                    sub: { zh: '這是祕密投票 — 判決公布前沒有人看得到。', en: 'This is secret — nobody sees it until the verdict.' },
-                    buttons: [
-                      { label: { zh: '🚨 有罪', en: '🚨 Guilty' }, cls: 'is-choice' },
-                      { label: { zh: '✅ 無罪', en: '✅ Not Guilty' }, cls: 'is-choice' },
-                    ] } },
-          { caption: { zh: '🕵️ 被抽到的證人', en: '🕵️ A juror called as witness' },
-            card: { name: 'Ben', color: 4,
-                    chip: { label: { zh: '🕵️ 你是證人！', en: "🕵️ You're the Witness!" }, hex: '#f59e0b' },
-                    role: { key: { zh: '🕵️ 你的角色', en: '🕵️ Your character' },
-                            name: { zh: 'The Old Teacher', en: 'The Old Teacher' },
-                            hint: { zh: 'remembers this exact behavior from years ago', en: 'remembers this exact behavior from years ago' } },
-                    sub: { zh: '融入角色 — 答案自己即興發揮！', en: 'Stay in character — improvise your answers!' } } },
-        ],
-        note: { zh: '陪審團的兩次投票完全不會出現在主持人畫面上，要按下「Reveal Verdict!」才一起公布——所以這款遊戲一定要有 Firebase。',
-                en: "Neither jury vote ever reaches the host screen; they surface together only at Reveal Verdict! — which is why this game needs Firebase." } },
-      { icon: '🎭', title: GUIDE_TITLES.roles, roles: [
-        { emoji: '🙇', name: { zh: 'Defendant 被告', en: 'Defendant' },
-          desc: { zh: '受審的人，交互詰問時必須回答每一個問題。',
-                  en: 'On trial. Must answer every question during cross-examination.' } },
-        { emoji: '⚔️', name: { zh: 'Prosecutor 檢察官', en: 'Prosecutor' },
-          desc: { zh: '負責指控，可以傳喚一位證人。',
-                  en: 'Makes the accusation, can call one witness.' } },
-        { emoji: '🛡️', name: { zh: 'Defense Attorney 辯護律師', en: 'Defense attorney' },
-          desc: { zh: '負責答辯，同樣可以傳喚一位證人。',
-                  en: 'Answers the charge, can call one witness too.' } },
-        { emoji: '🧑‍⚖️', name: { zh: 'Judge 法官（可關閉）', en: 'Judge (optional)' },
-          desc: { zh: '不影響判決，最後負責宣讀。4 人局會自動關閉。',
-                  en: 'Does not change the verdict, just reads it out. Off automatically in a four-player game.' } },
-        { emoji: '👥', name: { zh: 'Jury 陪審團（其餘所有人）', en: 'Jury (everyone else)' },
-          desc: { zh: `在卡片上秘密投兩次票 ${BROW(B('is-choice is-tint-red', '🚨 Guilty'), B('is-choice is-tint-green', '✅ Not Guilty'))} 平手算有罪。`,
-                  en: `Two secret votes from their cards ${BROW(B('is-choice is-tint-red', '🚨 Guilty'), B('is-choice is-tint-green', '✅ Not Guilty'))} A tie counts as guilty.` } },
-        { emoji: '🕵️', name: { zh: 'Witness 證人', en: 'Witness' },
-          desc: { zh: '臨時從陪審團裡抽出來，拿到角色與一句證詞，要即興演出。',
-                  en: 'Pulled from the jury on the spot with a character and one line of evidence to improvise around.' } },
-      ]},
-      { icon: '💡', title: GUIDE_TITLES.tips, tips: [
-        { zh: '最少 4 人，且一定要有 Firebase——陪審團的票必須保密。',
-          en: 'Four players minimum, and Firebase is required: the jury votes have to stay secret.' },
-        { zh: '全程沒有計時器，節奏由正在發言的人自己掌握：講完按卡片上的「我講完了」就換下一步。',
-          en: 'There is no clock. Whoever has the floor sets the pace: they tap "Done" on their card when they are finished.' },
-      ]},
-    ],
-  },
 };
 
 /* ══════════ 🤖 Say It Without Saying It AI ══════════
@@ -685,10 +567,6 @@ GAME_GUIDES.sophiesAi = (() => {
                 en: 'The "🤖 AI questions" switch at the top is on by default: the AI writes a fresh scene every draw. With it off, without an AI access code (step 1 of the home page setup), or if the AI fails, the built-in list is used.' },
     scene:    { zh: '畫面上方的「🤖 AI 出題」開關預設是開的：每次抽場景 AI 都會寫一個新場景與 6 個角色，關掉、沒填 AI 密碼或 AI 失敗時改用內建題庫。',
                 en: 'The "🤖 AI questions" switch at the top is on by default: the AI writes a fresh scene with 6 roles every draw. With it off, without an AI access code, or if the AI fails, the built-in list is used.' },
-    kangaroo: { zh: '畫面上方的「🤖 AI 出題」開關預設是開的：每個案件的罪名、以及雙方證人都由 AI 依這條罪名現場寫，關掉、沒填 AI 密碼或 AI 失敗時改用內建題庫。',
-                en: 'The "🤖 AI questions" switch at the top is on by default: the AI writes each charge and a witness for each side that fits it. With it off, without an AI access code, or if the AI fails, the built-in lists are used.' },
-    crack:    { zh: '畫面上方的「🤖 AI 出題」開關預設是開的：選好長度之後由 AI 挑一個符合長度的單字或片語，關掉、沒填 AI 密碼或 AI 失敗時改用內建題庫。',
-                en: 'The "🤖 AI questions" switch at the top is on by default: once a length is picked, the AI chooses a word or phrase of that length. With it off, without an AI access code, or if the AI fails, the built-in deck is used.' },
   };
   Object.keys(AI_TIP).forEach(k => {
     const tips = GAME_GUIDES[k] && GAME_GUIDES[k].sections.find(x => x.tips);

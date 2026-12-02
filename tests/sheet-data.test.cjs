@@ -59,7 +59,7 @@ test('分頁順序＝首頁遊戲清單的順序', () => {
   // 跨 vm realm，陣列的 prototype 不同，攤平成本地陣列再比
   assert.deepEqual([...SHEET_DATA.TABS], [
     'taboo', 'hottake', 'sophies', 'persuade', 'scene',
-    'conquest', 'conquestTruth', 'kangaroo', 'kangarooWitness', 'forbidden',
+    'conquest', 'conquestTruth', 'forbidden',
   ]);
 });
 
@@ -106,7 +106,7 @@ test('兩個名字都讀不到才算失敗，而且只影響那一個資料集',
   assert.equal(out.results.hottake.ok, true);
   assert.equal(out.results.taboo.ok, false, '抓不到的那一個退回內建題庫');
   assert.equal(out.loaded, 1);
-  assert.equal(out.total, 10);
+  assert.equal(out.total, 8);
 });
 
 test('進度回呼報的是主持人在試算表上看得到的名字', async () => {
@@ -115,5 +115,5 @@ test('進度回呼報的是主持人在試算表上看得到的名字', async ()
   await SHEET_DATA.load('abcdefghijklmnopqrstuvwxyz', tab => seen.push(tab));
   assert.ok(seen.includes('Say It Without Saying It'));
   assert.ok(!seen.includes('taboo'), '畫面上不該出現內部 key');
-  assert.equal(seen.length, 10);
+  assert.equal(seen.length, 8);
 });

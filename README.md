@@ -4,7 +4,7 @@ Online icebreaker games for English voice chat rooms and conversation classes.
 The host shares their screen while participants respond via voice — no camera,
 no app, no login required.
 
-Everything secret (the taboo card, the jury's vote, each actor's role) is dealt to
+Everything secret (the taboo word and its forbidden list, the judge's verdict, each actor's role) is dealt to
 each player's phone through a private link, so it never appears on the screen the
 host is sharing.
 
@@ -12,9 +12,8 @@ host is sharing.
 
 | Game | Players | Description |
 |------|---------|-------------|
-| ⚖️ Kangaroo Court | 4–9 | One player stands trial on a ridiculous charge. Prosecutor and defense make their case, the jury secretly votes twice — before and after |
 | 🏰 Dare Conquest | 2–6 | Roll the dice, move around the board, and pull off a silly dare — confess, sing, joke, roast — to claim the land, or steal it from a rival |
-| 🙊 Say It Without Saying It | 2–6 | One player describes a secret word without saying the forbidden words, one referees, and everyone else hits the buzzer to guess |
+| 🙊 Say It Without Saying It | 2–6 | The clue giver picks 1 of 3 words (easy / medium / hard — harder scores more) and describes it without saying the forbidden words; one player referees, everyone else buzzes in to guess |
 | 🔥 Pick a Side! | 2+ | Spin for a bold opinion; everyone votes 👍 / 🤷 / 👎 from their own card and the tally fills in live |
 | 🤔 Sophie's Choice | 2+ | A morally impossible situation with two extreme choices — pick one and defend it, or take option C and argue your own |
 | 🤝 Persuade Together! | 3+ | One player is dealt the judge, everyone else teams up to convince them |
@@ -42,9 +41,8 @@ real project's values already in it, so this is a swap, not a fill-in-the-blank
 
 Without Firebase configured:
 
-- **Button is locked** — Kangaroo Court and Say It Without Saying It refuse to
-  deal at all (the jury's votes and the clue giver's word have nowhere private
-  to go).
+- **Button is locked** — Say It Without Saying It refuses to deal at all (the
+  clue giver's word and the forbidden list have nowhere private to go).
 - **Still fully playable** — the rest. They only lose the on-phone voting and
   buzzer interactions; the host screen carries the whole game.
 ## Running your own copy
@@ -112,13 +110,21 @@ as step 1's database rules are in place — see `SECURITY.md`.
   `parseTab()`, so what the site reads and what ships as the fallback cannot
   drift apart.
 - Player links can be handed out as a copyable list or as QR codes
+- AI questions: every game has a "🤖 AI questions" switch in its top-right corner
+  (on by default). With it on, each question is written by an LLM through the
+  site's own `/api/*` functions; if the AI can't answer (no access code, limits,
+  an outage), that question comes from the built-in deck instead.
 
 ## Stack
 
-Vanilla HTML / CSS / JavaScript — no build step, no backend.
+Vanilla HTML / CSS / JavaScript — no build step. The only server code is the
+small set of Vercel serverless functions in `api/` that call the AI.
 
 - Firebase Realtime Database (compat SDK, loaded from CDN) for host → player sync
 - `qrcode.js` — vendored qrcode-generator 1.4.4 (MIT)
+- `api/` — Vercel functions calling Groq. They need three environment variables
+  in Vercel: `GROQ_API_KEY`, `AI_MODEL`, and `AI_ACCESS_CODE` (the code the host
+  enters on step 1 of the home page). The key never reaches the browser or the repo.
 
 Rule and transport regression tests require only Node.js:
 

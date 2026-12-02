@@ -1,6 +1,6 @@
 // firebase-config.js — shared by every game that needs live host-to-player sync
-// (Say It Without Saying It, Kangaroo Court: kangaroo-court.html, and any
-// future one, all sending to the single shared player page play.html). Fill
+// (Say It Without Saying It, Pick a Side, Sophie's Choice, Persuade Together,
+// You're In The Scene, Dare Conquest, and any future one, all sending to the single shared player page play.html). Fill
 // in YOUR Firebase project's values below so those pages can sync through the
 // same Realtime Database (host deals -> player's page updates live).
 //
