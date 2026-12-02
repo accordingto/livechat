@@ -25,7 +25,7 @@
 
   if (typeof I18N !== 'undefined') {
     I18N.registerDict('ai', {
-      label:   { zh: '🤖 AI 出題', en: '🤖 AI questions' },
+      label:   { zh: 'AI 出題', en: 'AI questions' },
       on:      { zh: '開', en: 'ON' },
       off:     { zh: '關', en: 'OFF' },
       onHint:  { zh: '每一題都由 AI 現場出題；AI 出不了題時自動改用內建題庫。', en: 'The AI writes every question; if it cannot, the built-in deck is used.' },
@@ -105,18 +105,42 @@
       .ai-toggle-btn.is-on { border-color: #10b981; }
       .ai-toggle-btn.is-on .ait-state { background: #10b981; color: var(--btn-ink, #050510); }
       .ai-toggle-hint { font-size: .8rem; color: var(--text-muted, #82829f); line-height: 1.45; }
+      /* docked in the page's top bar, beside the language pill and the same height */
+      .ai-toggle-dock { display: inline-flex; flex: 0 0 auto; }
+      .ai-toggle-dock .ai-toggle-btn { gap: 7px; padding: 3px 3px 3px 11px; font-size: 12px; min-height: 37px; box-sizing: border-box; }
+      .ai-toggle-dock .ai-toggle-btn .ait-state { min-width: 34px; padding: 6px 9px; font-size: 11px; line-height: 1; }
+      /* phones: just 🤖 + ON/OFF, so it stays on one row with the language pill */
+      @media (max-width: 520px) {
+        .ai-toggle-dock .ai-toggle-btn { min-height: 35px; padding-left: 9px; gap: 5px; }
+        .ai-toggle-dock .ait-txt { display: none; }
+      }
       .ai-note { max-width: 760px; margin: 0 auto 14px; text-align: center; font-size: .85rem; color: var(--warn-text-soft, #fcd34d); line-height: 1.5; }
       .ai-note:empty { display: none; }
     `;
     document.head.insertBefore(s, document.head.firstChild);   // pages' own rules win
   }
 
-  // Draws the switch into the element with this id. onChange(isOn) runs after a flip.
+  /* Draws the switch. On a page with a .topbar it docks there, just before the
+     language pill (right-hand corner, out of the way of the shared screen), and the
+     one-line explanation becomes its tooltip; the placeholder element with this id is
+     removed. Without a top bar it draws into the placeholder, hint line included.
+     onChange(isOn) runs after a flip. */
   function mountToggle(id, game, onChange) {
-    const el = document.getElementById(id);
+    let el = document.getElementById(id);
     if (!el) return;
     injectCSS();
-    el.className = 'ai-toggle-wrap';
+    const bar = document.querySelector('.topbar');
+    const docked = !!bar;
+    if (docked) {
+      el.remove();
+      el = document.createElement('div');
+      el.id = id;
+      el.className = 'ai-toggle-dock';
+      const lang = bar.querySelector('#i18n-toggle');
+      if (lang) bar.insertBefore(el, lang); else bar.appendChild(el);
+    } else {
+      el.className = 'ai-toggle-wrap';
+    }
     const draw = () => {
       const isOn = on(game);
       el.innerHTML = '';
@@ -124,8 +148,11 @@
       b.type = 'button';
       b.className = 'ai-toggle-btn' + (isOn ? ' is-on' : '');
       b.setAttribute('aria-pressed', isOn ? 'true' : 'false');
-      b.innerHTML = `<span>${t('label')}</span><span class="ait-state">${isOn ? t('on') : t('off')}</span>`;
+      b.innerHTML = `<span class="ait-label"><span aria-hidden="true">🤖</span> <span class="ait-txt">${t('label')}</span></span><span class="ait-state">${isOn ? t('on') : t('off')}</span>`;
+      b.setAttribute('aria-label', t('label') + ': ' + (isOn ? t('on') : t('off')));
       b.onclick = () => { setOn(game, !on(game)); draw(); if (onChange) onChange(on(game)); };
+      b.title = isOn ? t('onHint') : t('offHint');
+      if (docked) { el.appendChild(b); return; }
       const h = document.createElement('div');
       h.className = 'ai-toggle-hint';
       h.textContent = isOn ? t('onHint') : t('offHint');
